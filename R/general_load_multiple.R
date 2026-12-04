@@ -247,7 +247,7 @@ load_multiple <- function(
               " was loaded successfully\n"))
         }
         obj
-      }) %>%
+      }) |>
       stats::setNames(list_names)
 
     # Stop if no valid objects were loaded
@@ -335,24 +335,28 @@ load_multiple <- function(
               # Some objects loaded, some skipped
               messages <- purrr::map_chr(
                 .x = names,
-                .f = ~if (.x %in% names_to_load) {
-                  crayon::blue(
-                    sprintf(
-                      "Object %s was loaded successfully from file %s\n",
-                      crayon::red(.x), crayon::red(basename(file))))
-                } else {
-                  crayon::blue(sprintf(
-                    "Object %s exists; skipped from file %s\n",
-                    crayon::red(.x), crayon::red(basename(file))))
+                .f = function(x) {
+                  if (x %in% names_to_load) {
+                    crayon::blue(
+                      sprintf(
+                        "Object %s was loaded successfully from file %s\n",
+                        crayon::red(x), crayon::red(basename(file))))
+                  } else {
+                    crayon::blue(sprintf(
+                      "Object %s exists; skipped from file %s\n",
+                      crayon::red(x), crayon::red(basename(file))))
+                  }
                 })
             } else {
               # All objects skipped
               messages <- purrr::map_chr(
                 names,
-                ~crayon::blue(
-                  sprintf(
-                    "Object %s exists; skipped from file %s\n",
-                    crayon::red(.x), crayon::red(basename(file)))))
+                function(x) {
+                  crayon::blue(
+                    sprintf(
+                      "Object %s exists; skipped from file %s\n",
+                      crayon::red(x), crayon::red(basename(file))))
+                })
             }
           }
           list(

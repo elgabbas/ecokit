@@ -13,7 +13,7 @@ strings (e.g., \code{"text"}), numbers (e.g., \code{10}), or simple expressions
 quoted.}
 
 \item{collapse}{An optional single character string to separate concatenated
-elements (e.g., \code{""}, " "\code{or}","\verb{). If }NULL` (default), returns a
+elements (e.g., \code{""}, \code{" "} or \code{","}). If \code{NULL} (default), returns a
 character vector of individual elements.}
 
 \item{unique}{Logical. If \code{TRUE}, returns only unique values. Default is
@@ -24,7 +24,7 @@ character vector of individual elements.}
 }
 \value{
 A single character string with concatenated inputs (if \code{collapse} is
-a string) or a character vector (if `collapse = NULL``).
+a string) or a character vector (if \code{collapse = NULL}).
 }
 \description{
 Concatenates one or more inputs into a single string without quotes. Inputs
@@ -60,11 +60,12 @@ cc(A1, A2, A10, A010, A25, sort = TRUE)
 sort(c("A1", "A2", "A10", "A010", "A25")) # base sort
 
 \dontrun{
-  # Invalid symbol (will error)
-  cc(12a)
-  # Valid when quoted or backticked
-  cc("12a")
-  cc(`12a`)
+# Invalid symbol (will error)
+# cc(12a)
+
+# Valid when quoted or backticked
+cc("12a")
+cc(`12a`)
 }
 }
 \author{

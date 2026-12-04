@@ -47,23 +47,31 @@ check_zip(zip_file)
 bad_zip <- fs::path(temp_dir, "invalid.zip")
 writeLines("Not a ZIP file", bad_zip)
 check_zip(bad_zip)
+
 check_zip(bad_zip, warning = FALSE)
+
 
 # empty ZIP file
 empty_zip <- fs::path(temp_dir, "empty.zip")
 fs::file_create(empty_zip)
 check_zip(empty_zip)
+
 check_zip(empty_zip, warning = FALSE)
+
 
 # non-ZIP file
 non_zip_file <- fs::path(temp_dir, "test.txt")
 writeLines("Hello, world!", non_zip_file)
 check_zip(non_zip_file)
+
 check_zip(non_zip_file, warning = FALSE)
+
 
 # non-existent file
 check_zip("nonexistent.zip")
+
 check_zip("nonexistent.zip", warning = FALSE)
+
 
 # Check multiple files
 zip_files <- c(zip_file, bad_zip, empty_zip, temp_file)

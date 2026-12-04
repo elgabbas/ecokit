@@ -83,6 +83,8 @@ user-supplied function.
 }
 }
 \examples{
+\dontrun{
+# These examples download files from Zenodo.
 require(ecokit)
 ecokit::load_packages(terra, dplyr, fs)
 
@@ -119,7 +121,7 @@ terra::inMemory(nc_file)
 nc_file2 <- zenodo_download_file(
   record_id = "6620748",
   file_name = "100Ma_Pohletal2022_DIB_PhaneroContinentalClimate.nc",
-  read_func = function(x) { terra::rast(x) * 10 })
+  read_func = \(x) terra::rast(x) * 10)
 
 print(class(nc_file2))
 
@@ -131,6 +133,7 @@ terra::inMemory(nc_file2)
 
 terra::app(nc_file, "range")
 terra::app(nc_file2, "range")
+}
 
 }
 \author{

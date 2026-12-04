@@ -35,7 +35,7 @@ used_packages <- function(file_path) {
   if (!file.exists(file_path)) {
     ecokit::stop_ctx("File does not exist: ", file_path = file_path)
   }
-  if (!stringr::str_detect(file_path, ".R|.r")) {
+  if (!grepl("\\.[rR]$", file_path)) {
     ecokit::stop_ctx(
       "File does not have a .R or .r extension", file_path = file_path)
   }
@@ -46,16 +46,16 @@ used_packages <- function(file_path) {
     error = function(e) {
       ecokit::stop_ctx("Failed to read file: ", message = e$message)
     })
-  packages <- stringr::str_trim(packages) %>%
-    stringr::str_subset("^\\s*[^#]*::") %>%
+  packages <- stringr::str_trim(packages) |>
+    stringr::str_subset("^\\s*[^#]*::") |>
     stringr::str_extract_all(
       pattern = "([a-zA-Z0-9._]+)\\s*::\\s*[a-zA-Z0-9._]+",
-      simplify = TRUE) %>%
-    as.vector() %>%
-    stringr::str_subset("^\\s*$", negate = TRUE) %>%
+      simplify = TRUE) |>
+    as.vector() |>
+    stringr::str_subset("^\\s*$", negate = TRUE) |>
     # extract package names
-    stringr::str_extract("^[^:]+") %>%
-    unique() %>%
+    stringr::str_extract("^[^:]+") |>
+    unique() |>
     sort()
 
   if (length(packages) == 0L) {

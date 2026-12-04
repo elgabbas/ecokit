@@ -42,17 +42,20 @@
 #'     sample(c("Forest", "Grassland", "Wetland"), n_rows, replace = TRUE)))
 #'
 #' # List column: Observations per species (vectors of random coordinates)
-#' obs_coords <- purrr::map(seq_len(n_rows), ~ runif(sample(5:20, 1), 0, 100))
+#' obs_coords <- purrr::map(
+#'   seq_len(n_rows), \(x) runif(sample(5:20, 1), 0, 100))
 #' species_data$obs_coords <- obs_coords
 #'
 #' # Nested tibble column: Species traits
 #' set.seed(123)
 #' traits <- purrr::map(
 #'   .x = seq_len(n_rows),
-#'   .f = ~ tibble::tibble(
-#'     trait_name = c("height_cm", "seed_count", "growth_rate"),
-#'     value = runif(3, 0, 100),
-#'     unit = c("cm", "count", "cm/day")))
+#'   .f = function(x) {
+#'     tibble::tibble(
+#'       trait_name = c("height_cm", "seed_count", "growth_rate"),
+#'       value = runif(3, 0, 100),
+#'       unit = c("cm", "count", "cm/day"))
+#'   })
 #' species_data$traits <- traits
 #'
 #' # SpatRaster column: Small raster maps for each species
@@ -62,7 +65,7 @@
 #' set.seed(123)
 #' rasters <- purrr::map(
 #'   .x = seq_len(n_rows),
-#'   .f = ~ {
+#'   .f = function(x) {
 #'     r <- template_raster
 #'     # Random presence/absence values
 #'     terra::values(r) <- runif(terra::ncell(r), 0, 1)
@@ -103,16 +106,16 @@ tibble_column_size <- function(tibble) {
 
   purrr::map(
     .x = seq_len(ncol(tibble)),
-    .f = ~ {
-      col_name <- names(tibble)[.x]
-      col_data <- dplyr::pull(tibble, .x)
+    .f = function(x) {
+      col_name <- names(tibble)[x]
+      col_data <- dplyr::pull(tibble, x)
       col_class <- toString(class(col_data[[1L]]))
       col_size <- lobstr::obj_size(col_data)
 
       tibble::tibble(
-        col_index = .x, col_name = col_name,
+        col_index = x, col_name = col_name,
         col_class = col_class, col_size = col_size)
-    }) %>%
-    dplyr::bind_rows() %>%
+    }) |>
+    dplyr::bind_rows() |>
     dplyr::arrange(dplyr::desc(col_size))
 }

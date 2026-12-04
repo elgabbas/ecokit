@@ -30,7 +30,7 @@ load_packages(sf)
 
 # example data
 (nc <- sf::st_read(
-  dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) \%>\%
+  dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) |>
   dplyr::select(AREA))
 
 # Rename geometry column

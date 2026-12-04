@@ -37,7 +37,7 @@
 #'
 #' # Create a minimal .env file
 #' tmp_env_file <- tempfile(fileext = ".env")
-#' c(paste0("MY_FILE=", tmp_file), paste0("MY_DIR=", tmp_dir)) %>%
+#' c(paste0("MY_FILE=", tmp_file), paste0("MY_DIR=", tmp_dir)) |>
 #'   writeLines(tmp_env_file)
 #' rm(tmp_dir, tmp_file, envir = environment())
 #'
@@ -67,6 +67,10 @@
 assign_env_vars <- function(env_file = ".env", env_variables_data = NULL) {
 
   var_name <- value <- cols <- classes <- data_class <- n <- NULL
+
+  # Variables are assigned in the caller's environment; captured here rather
+  # than counting frames from inside purrr's internals
+  caller_env <- parent.frame()
 
   # # |||||||||||||||||||||||||||||||||||||||||||||||
   # env_file validation                         #####
@@ -124,16 +128,16 @@ assign_env_vars <- function(env_file = ".env", env_variables_data = NULL) {
   }
 
   # select only the required columns and remove duplicated rows
-  env_data <- env_variables_data %>%
-    dplyr::select(tidyselect::all_of(required_info$cols)) %>%
+  env_data <- env_variables_data |>
+    dplyr::select(tidyselect::all_of(required_info$cols)) |>
     # remove duplicates in these columns
     dplyr::distinct()
 
   # validate column types
-  required_info <- required_info %>%
+  required_info <- required_info |>
     dplyr::mutate(
       data_class = purrr::map2_lgl(
-        .x = cols, .y = classes, .f = ~ !inherits(env_data[[.x]], .y))) %>%
+        .x = cols, .y = classes, .f = \(x, y) !inherits(env_data[[x]], y))) |>
     dplyr::filter(data_class)
   if (nrow(required_info) > 0L) {
     ecokit::stop_ctx(
@@ -144,7 +148,7 @@ assign_env_vars <- function(env_file = ".env", env_variables_data = NULL) {
   }
 
   # check if var_name are value columns are unique
-  dup <- dplyr::count(env_data, var_name, value) %>%
+  dup <- dplyr::count(env_data, var_name, value) |>
     dplyr::filter(n > 1L)
 
   if (nrow(dup) > 0L) {
@@ -161,16 +165,16 @@ assign_env_vars <- function(env_file = ".env", env_variables_data = NULL) {
 
   purrr::walk(
     .x = seq_len(nrow(env_data)),
-    .f = ~{
+    .f = function(x) {
 
       # name of variable to be assigned
-      in_name <- env_data$var_name[.x]
+      in_name <- env_data$var_name[x]
       # value to be extracted from the environment variable file
-      in_value <- env_data$value[.x]
+      in_value <- env_data$value[x]
       # whether to check if the extracted value is an existing directory
-      in_check_dir <- env_data$check_dir[.x]
+      in_check_dir <- env_data$check_dir[x]
       # whether to check if the extracted value is an existing file
-      in_check_file <- env_data$check_file[.x]
+      in_check_file <- env_data$check_file[x]
 
 
       # check if the variable name is valid
@@ -211,7 +215,7 @@ assign_env_vars <- function(env_file = ".env", env_variables_data = NULL) {
           var_value = in_value, check_file = in_check_file)
       }
 
-      assign(x = in_name, value = env_value, envir = parent.frame(5L))
+      assign(x = in_name, value = env_value, envir = caller_env)
     })
 
   return(invisible(NULL))

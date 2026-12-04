@@ -36,7 +36,7 @@
 #' ht(letters)
 #'
 #' colour_vect <- colours()
-#' colour_vect <- seq_along(colour_vect) %>%
+#' colour_vect <- seq_along(colour_vect) |>
 #'   stats::setNames(paste0("colour:", colour_vect))
 #' head(colour_vect)
 #' ht(colour_vect)
@@ -84,7 +84,7 @@ ht <- function(data = NULL, n_rows = 5L) {
       "The `data.table` package is required to print data frames.")
   }
 
-  data.table::data.table(data2) %>%
+  data.table::data.table(data2) |>
     print(topn = n_rows)
 
   return(invisible(NULL))

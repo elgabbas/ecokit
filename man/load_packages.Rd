@@ -22,7 +22,9 @@ specify package names as a vector.}
 loaded packages. Defaults to \code{FALSE}.}
 
 \item{install_missing}{Logical. If \code{TRUE}, missing packages are automatically
-installed and then loaded. Defaults to \code{FALSE}.}
+installed (from the CRAN mirror set in \code{getOption("repos")}, or
+\verb{https://cloud.r-project.org} if none is set) and then loaded. Defaults to
+\code{FALSE}.}
 
 \item{n_cpus}{Integer. Number of CPUs to use for parallel installation of
 packages. Defaults to the value of the \code{Ncpus} option. This is only valid
@@ -42,7 +44,7 @@ loaded packages.
 On HPC systems using network filesystems (e.g. Lustre) with \code{renv},
 \code{\link[utils:installed.packages]{utils::installed.packages()}} can be slow due to high metadata I/O latency
 across large library trees. This function mitigates that by calling
-\code{\link[=installed.packages]{installed.packages()}} once with \code{fields = "Version"} only, caching
+\code{\link[utils:installed.packages]{utils::installed.packages()}} once with \code{fields = "Version"} only, caching
 the result, and reading package versions from the cached matrix rather than
 re-reading individual \code{DESCRIPTION} files via \code{packageDescription()}.
 }

@@ -46,6 +46,8 @@
 #' function.
 #' @author Ahmed El-Gabbas
 #' @examples
+#' \dontrun{
+#' # These examples download files from Zenodo.
 #' require(ecokit)
 #' ecokit::load_packages(terra, dplyr, fs)
 #'
@@ -82,7 +84,7 @@
 #' nc_file2 <- zenodo_download_file(
 #'   record_id = "6620748",
 #'   file_name = "100Ma_Pohletal2022_DIB_PhaneroContinentalClimate.nc",
-#'   read_func = function(x) { terra::rast(x) * 10 })
+#'   read_func = \(x) terra::rast(x) * 10)
 #'
 #' print(class(nc_file2))
 #'
@@ -94,6 +96,7 @@
 #'
 #' terra::app(nc_file, "range")
 #' terra::app(nc_file2, "range")
+#' }
 #'
 
 ## |------------------------------------------------------------------------| #
@@ -117,23 +120,30 @@ zenodo_file_list <- function(record_id) {
     ecokit::stop_ctx("record_id must be a non-null character or numeric.")
   }
 
+  ecokit::check_packages(c("httr2", "jsonlite", "tidyr"))
+
   # Construct API URL to fetch record metadata
   api_url <- paste0("https://zenodo.org/api/records/", record_id)
 
-  # Fetch record metadata via API
-  api_response <- httr::GET(api_url)
-  if (httr::status_code(api_response) != 200L) {
+  # Fetch record metadata via API; HTTP errors are reported below
+  api_response <- httr2::request(api_url) |>
+    httr2::req_retry(max_tries = 3L) |>
+    httr2::req_error(is_error = \(resp) FALSE) |>
+    httr2::req_perform()
+  if (httr2::resp_status(api_response) != 200L) {
+    # the response body, if any, holds the API's error message
+    response_text <- tryCatch(
+      httr2::resp_body_string(api_response), error = \(e) "")
     ecokit::stop_ctx(
-      paste0(
-        "Failed to retrieve record metadata: ",
-        httr::content(api_response, "text")))
+      paste0("Failed to retrieve record metadata: ", response_text),
+      status = httr2::resp_status(api_response))
   }
-  record_data <- jsonlite::fromJSON(
-    httr::content(api_response, as = "text", encoding = "UTF-8"))
+  # simplifyVector = TRUE gives the same structure as jsonlite::fromJSON()
+  record_data <- httr2::resp_body_json(api_response, simplifyVector = TRUE)
 
-  files <- tibble::as_tibble(record_data$files) %>%
-    tidyr::unnest("links") %>%
-    dplyr::rename(link = self) %>%
+  files <- tibble::as_tibble(record_data$files) |>
+    tidyr::unnest("links") |>
+    dplyr::rename(link = self) |>
     dplyr::mutate(
       id = record_data$id,
       title = record_data$title,
@@ -163,6 +173,8 @@ zenodo_download_file <- function(
     verbose = FALSE, check_md5sum = TRUE, timeout = 600L, ...) {
 
   key <- NULL
+
+  ecokit::check_packages("httr2")
 
   ecokit::check_args(
     args_to_check = c("delete_temp", "unwrap_r", "verbose", "check_md5sum"),
@@ -198,14 +210,19 @@ zenodo_download_file <- function(
     paste0(matched_files$link, "?download=1"), " ", "%20")
 
   # Check file accessibility with HEAD request
-  head_response <- httr::HEAD(download_url)
-  if (httr::status_code(head_response) != 200L) {
-    ecokit::stop_ctx("The file is not accessible (may be restricted).")
+  head_response <- httr2::request(download_url) |>
+    httr2::req_method("HEAD") |>
+    httr2::req_error(is_error = \(resp) FALSE) |>
+    httr2::req_perform()
+  if (httr2::resp_status(head_response) != 200L) {
+    ecokit::stop_ctx(
+      "The file is not accessible (may be restricted).",
+      status = httr2::resp_status(head_response))
   }
 
   if (verbose) {
     ecokit::cat_time(
-      paste0("File size: ", gdata::humanReadable(matched_files$size)),
+      paste0("File size: ", format_bytes(matched_files$size)),
       cat_timestamp = FALSE)
   }
 
@@ -220,14 +237,21 @@ zenodo_download_file <- function(
     down_path <- dest_file
   }
 
-  # Download the file with progress
-  file_down <- httr::GET(
-    download_url, httr::write_disk(down_path, overwrite = TRUE),
-    httr::timeout(timeout),
-    if (verbose) httr::progress() else NULL)
+  # Download the file, with a progress bar if verbose
+  download_request <- httr2::request(download_url) |>
+    httr2::req_timeout(timeout) |>
+    httr2::req_error(is_error = \(resp) FALSE)
+  if (verbose) {
+    download_request <- httr2::req_progress(download_request)
+  }
+  file_down <- httr2::req_perform(download_request, path = down_path)
 
-  if (httr::status_code(file_down) != 200L) {
-    ecokit::stop_ctx("Failed to download the file from Zenodo.")
+  if (httr2::resp_status(file_down) != 200L) {
+    # the body written to disk is an error page, not the requested file
+    try(fs::file_delete(down_path), silent = TRUE)
+    ecokit::stop_ctx(
+      "Failed to download the file from Zenodo.",
+      status = httr2::resp_status(file_down))
   }
   if (!fs::file_exists(down_path)) {
     ecokit::stop_ctx("Downloaded file does not exist at the expected path.")

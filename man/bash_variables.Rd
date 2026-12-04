@@ -58,7 +58,9 @@ needed.
 \item Arguments must be \code{variable=value} (e.g., \code{input_file=data.csv}).
 \item Variable names must be valid R names: start with a letter or underscore,
 followed by letters, numbers, or underscores (e.g., \code{max_iter}, \verb{_flag}).
-\item Values can be any string, including empty strings (e.g., \verb{config_file=}).
+\item Values can be any string, including empty strings (e.g., \verb{config_file=})
+and strings containing \code{=} (only the first \code{=} separates the name from the
+value, e.g. \code{filter=year=2020}).
 \item Values are assigned as character strings; convert types in the script if
 needed (e.g., \code{as.numeric(n_iterations)} for numbers).
 }

@@ -28,7 +28,7 @@ check_quarto <- function(pre_release = FALSE) {
 
   quarto_version <- labels <- NULL
 
-  ecokit::check_packages(c("rvest", "stringr", "crayon"))
+  ecokit::check_packages("rvest")
 
   # URL of the Quarto releases page
   release_url <- "https://github.com/quarto-dev/quarto-cli/releases/"
@@ -40,26 +40,26 @@ check_quarto <- function(pre_release = FALSE) {
   version_latest <- tryCatch(
     {
       # Extract all release blocks (adjust selector based on current structure)
-      release_blocks <- release_url %>%
+      release_blocks <- release_url |>
         # Read the HTML content of the page
-        rvest::read_html() %>%
+        rvest::read_html() |>
         rvest::html_nodes("div.Box")
 
       # Extract version and label for each release
-      releases <- release_blocks %>%
+      releases <- release_blocks |>
         lapply(function(block) {
           # Get the version number from the <h2><a> or <a> tag
-          quarto_version <- block %>%
+          quarto_version <- block |>
             # Targets release tag links or titles
-            rvest::html_node("h2 a, a[href*='/tag/v']") %>%
+            rvest::html_node("h2 a, a[href*='/tag/v']") |>
             rvest::html_text(trim = TRUE)
 
           # Get all labels (<span> tags with class "Label" or similar)
-          labels <- block %>%
+          labels <- block |>
             rvest::html_nodes(
-              "span.Label, span.Label--success, span.Label--orange") %>%
-            rvest::html_text(trim = TRUE) %>%
-            unique() %>%
+              "span.Label, span.Label--success, span.Label--orange") |>
+            rvest::html_text(trim = TRUE) |>
+            unique() |>
             # Combine multiple labels if present
             paste(collapse = ", ")
 
@@ -72,16 +72,16 @@ check_quarto <- function(pre_release = FALSE) {
               quarto_version = quarto_version,
               labels = dplyr::if_else(nzchar(labels), labels, "None"))
           }
-        }) %>%
+        }) |>
         # Combine into a single data frame
-        dplyr::bind_rows() %>%
+        dplyr::bind_rows() |>
         dplyr::filter(startsWith(quarto_version, "v"))
 
-      releases %>%
-        dplyr::filter(stringr::str_detect(labels, "Latest")) %>%
+      releases |>
+        dplyr::filter(stringr::str_detect(labels, "Latest")) |>
         dplyr::pull("quarto_version")
     },
-    error = function(e) character(0L))
+    error = \(e) character(0L))
 
   # --- Flag whether the online lookup actually succeeded ---
   # `version_latest` is `character(0)` both on a caught error and when the
@@ -125,9 +125,9 @@ check_quarto <- function(pre_release = FALSE) {
           "The `gtools` package is required for alphanumeric sorting.")
       }
 
-      version_pre_release <- releases %>%
-        dplyr::slice(gtools::mixedorder(quarto_version)) %>%
-        dplyr::slice_tail(n = 1L) %>%
+      version_pre_release <- releases |>
+        dplyr::slice(gtools::mixedorder(quarto_version)) |>
+        dplyr::slice_tail(n = 1L) |>
         dplyr::pull("quarto_version")
 
       cat(

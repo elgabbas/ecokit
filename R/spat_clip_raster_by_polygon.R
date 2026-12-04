@@ -23,7 +23,7 @@
 #' load_packages(raster, sp, rworldmap, ggplot2)
 #'
 #' # example Polygon
-#' SPDF <- rworldmap::getMap(resolution = "low") %>%
+#' SPDF <- rworldmap::getMap(resolution = "low") |>
 #'    subset(NAME == "Germany")
 #'
 #' # example raster

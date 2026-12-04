@@ -26,9 +26,10 @@
 #' (`warning = FALSE`).
 #' @details
 #' - `is_integer()`: checks whether `x` is a single positive whole-number
-#' value (e.g. `5`, `5L`, `5.0`). Returns `FALSE` for non-scalars, `NA`, zero,
-#' negative, non-integer, or non-numeric values (without erroring), but throws
-#' an error if `x` is `NULL`.
+#' value (e.g. `5`, `5L`, `5.0`, `3e9`). Returns `FALSE` for non-scalars, `NA`,
+#' infinite, zero, negative, non-integer, or non-numeric values (without
+#' erroring), but throws an error if `x` is `NULL`. Not to be confused with
+#' [rlang::is_integer()], which checks the storage type.
 #' - `validate_n_cores()`: validates a requested core count `x`. Must be a
 #' positive integer scalar (checked via `is_integer()`; otherwise errors). If
 #' `x` exceeds [parallelly::availableCores()], a warning is issued and the
@@ -39,8 +40,10 @@
 #' - `validate_slurm_runtime()`: validates a SLURM `--time` string `x`.
 #' Accepted formats follow SLURM conventions: `"minutes"`, `"minutes:seconds"`,
 #' `"hours:minutes:seconds"`, `"days-hours"`, `"days-hours:minutes"`, or
-#' `"days-hours:minutes:seconds"`, with hours `00`-`23` and minutes/seconds
-#' `00`-`59`.
+#' `"days-hours:minutes:seconds"`, with minutes and seconds `00`-`59`. Hours
+#' are limited to `0`-`23` only after a `days-` prefix (e.g. `"72:00:00"` is
+#' valid). Note that `warning = TRUE` (the default) means an invalid value
+#' raises an *error*; `warning = FALSE` downgrades it to a warning.
 #' - `validate_slurm_ram()`: validates a SLURM `--mem` string `x`. Must be a
 #' positive integer immediately followed by an uppercase unit: `K`, `M`, `G`,
 #' `T`, or their long forms `KB`, `MB`, `GB`, `TB`.
@@ -83,7 +86,10 @@
 #'
 #' # validate_slurm_runtime ----
 #' validate_slurm_runtime("30")
+#' validate_slurm_runtime("90:00")
 #' validate_slurm_runtime("2:00:00")
+#' validate_slurm_runtime("72:00:00")
+#' validate_slurm_runtime("5-12")
 #' validate_slurm_runtime("0-12:00:00")
 #' validate_slurm_runtime("5-23:59")
 #' validate_slurm_runtime("2:00")
@@ -127,11 +133,12 @@ is_integer <- function(x) {
     ecokit::stop_ctx("`x` must be a numeric value, not NULL.")
   }
 
-  if (length(x) != 1L || is.na(x) || !is.numeric(x)) {
+  if (length(x) != 1L || !is.numeric(x) || !is.finite(x)) {
     return(FALSE)
   }
 
-  if (x < 1L || x != as.integer(x)) {
+  # trunc() avoids integer coercion, which fails beyond .Machine$integer.max
+  if (x < 1L || x != trunc(x)) {
     return(FALSE)
   }
 
@@ -224,9 +231,16 @@ validate_slurm_runtime <- function(x, warning = TRUE) {
       warning = warning, class_warning = class(warning))
   }
 
-  pattern <- paste0(
-    "^(\\d+-)?([0-9]|[0-1][0-9]|2[0-3])",
-    ":[0-5][0-9](:[0-5][0-9])?$|^\\d+$")
+  # SLURM formats; hours are limited to 0-23 only after a "days-" prefix
+  hours <- "([01]?[0-9]|2[0-3])"
+  pattern <- paste(
+    "^[0-9]+$", # minutes
+    "^[0-9]+:[0-5][0-9]$", # minutes:seconds
+    "^[0-9]+:[0-5][0-9]:[0-5][0-9]$", # hours:minutes:seconds
+    paste0("^[0-9]+-", hours, "$"), # days-hours
+    paste0("^[0-9]+-", hours, ":[0-5][0-9]$"), # days-hours:minutes
+    paste0("^[0-9]+-", hours, ":[0-5][0-9]:[0-5][0-9]$"), # all fields
+    sep = "|")
 
   if (stringr::str_detect(x, pattern, negate = TRUE)) {
     if (warning) {
@@ -290,8 +304,8 @@ check_java <- function() {
 
   result <- tryCatch(
     system2(command = "java", args = "-version", stdout = TRUE, stderr = TRUE),
-    error = function(e) NULL,
-    warning = function(w) NULL)
+    error = \(e) NULL,
+    warning = \(w) NULL)
 
   status <- attr(result, "status")
 

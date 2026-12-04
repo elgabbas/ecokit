@@ -39,23 +39,31 @@
 #' bad_zip <- fs::path(temp_dir, "invalid.zip")
 #' writeLines("Not a ZIP file", bad_zip)
 #' check_zip(bad_zip)
+#'
 #' check_zip(bad_zip, warning = FALSE)
+#'
 #'
 #' # empty ZIP file
 #' empty_zip <- fs::path(temp_dir, "empty.zip")
 #' fs::file_create(empty_zip)
 #' check_zip(empty_zip)
+#'
 #' check_zip(empty_zip, warning = FALSE)
+#'
 #'
 #' # non-ZIP file
 #' non_zip_file <- fs::path(temp_dir, "test.txt")
 #' writeLines("Hello, world!", non_zip_file)
 #' check_zip(non_zip_file)
+#'
 #' check_zip(non_zip_file, warning = FALSE)
+#'
 #'
 #' # non-existent file
 #' check_zip("nonexistent.zip")
+#'
 #' check_zip("nonexistent.zip", warning = FALSE)
+#'
 #'
 #' # Check multiple files
 #' zip_files <- c(zip_file, bad_zip, empty_zip, temp_file)
@@ -71,9 +79,7 @@
 #' # clean up
 #' fs::file_delete(zip_files)
 #' fs::dir_delete(temp_dir)
-
 check_zip <- function(file = NULL, warning = TRUE, all_okay = TRUE) {
-
   # Check for unzip command
   if (isFALSE(ecokit::check_system_command("unzip"))) {
     ecokit::stop_ctx("The 'unzip' command is not available")
@@ -85,29 +91,31 @@ check_zip <- function(file = NULL, warning = TRUE, all_okay = TRUE) {
   }
   purrr::walk(
     .x = file,
-    .f = ~{
-      if (!is.character(.x) || length(.x) != 1L || !nzchar(.x)) {
-        ecokit::stop_ctx("`file` must be a character string", file = .x)
+    .f = function(x) {
+      if (!is.character(x) || length(x) != 1L || !nzchar(x)) {
+        ecokit::stop_ctx("`file` must be a character string", file = x)
       }
-    })
+    }
+  )
 
   zip_check <- purrr::map_lgl(
     .x = file,
-    .f = ~{
-
+    .f = function(x) {
       # Verify the file exists
-      if (!fs::file_exists(.x)) {
+      if (!fs::file_exists(x)) {
         if (warning) {
           warning(
-            "File does not exist: ", ecokit::normalize_path(.x), call. = FALSE)
+            "File does not exist: ", ecokit::normalize_path(x),
+            call. = FALSE
+          )
         }
         return(FALSE)
       }
 
       # Verify the file is not empty
-      if (file.info(.x)$size == 0L) {
+      if (file.info(x)$size == 0L) {
         if (warning) {
-          warning("File is empty: ", ecokit::normalize_path(.x), call. = FALSE)
+          warning("File is empty: ", ecokit::normalize_path(x), call. = FALSE)
         }
         return(FALSE)
       }
@@ -115,16 +123,18 @@ check_zip <- function(file = NULL, warning = TRUE, all_okay = TRUE) {
       # Validate the ZIP file
       file_okay <- tryCatch(
         expr = {
-          stringr::str_glue("unzip -t {shQuote(.x)}") %>%
-            ecokit::system_command() %>%
-            stringr::str_detect("No errors detected in compressed data") %>%
+          stringr::str_glue("unzip -t {shQuote(x)}") |>
+            ecokit::system_command() |>
+            stringr::str_detect("No errors detected in compressed data") |>
             any()
         },
         warning = function(w) {
           if (warning) {
             warning(
               "Warning during file validation: ",
-              conditionMessage(w), call. = FALSE)
+              conditionMessage(w),
+              call. = FALSE
+            )
           }
           FALSE
         },
@@ -132,14 +142,17 @@ check_zip <- function(file = NULL, warning = TRUE, all_okay = TRUE) {
           if (warning) {
             warning(
               "Error during file validation: ",
-              conditionMessage(e), call. = FALSE)
+              conditionMessage(e),
+              call. = FALSE
+            )
           }
           FALSE
-        })
-    })
+        }
+      )
+    }
+  )
 
   if (all_okay) zip_check <- all(zip_check)
 
   zip_check
-
 }

@@ -17,9 +17,11 @@
 #'   directory size in a human-readable format. If `human_readable = FALSE`, a
 #'   numeric value representing the directory size in bytes.
 #' @details The function uses [fs::dir_info()] to recursively calculate the
-#'   total size of all files in the specified directory. It handles edge cases
-#'   such as: non-existent directories, invalid or inaccessible paths, empty
-#'   directories, and cross-platform path normalization.
+#'   total size of all files in the specified directory. Only regular files
+#'   are counted; the size of the directory entries themselves (e.g. 4 KB per
+#'   directory on Linux) is not. It handles edge cases such as: non-existent
+#'   directories, invalid or inaccessible paths, empty directories, and
+#'   cross-platform path normalization.
 #' @export
 #' @author Ahmed El-Gabbas
 #' @name dir_size
@@ -86,32 +88,33 @@
 dir_size <- function(directory, human_readable = TRUE, recursive = TRUE) {
 
   # Input validation
-  if (!is.character(directory) || is.null(directory) ||
-      !nzchar(trimws(directory))) {
+  if (!is.character(directory) || length(directory) != 1L ||
+      is.na(directory) || !nzchar(trimws(directory))) {
     ecokit::stop_ctx("'directory' must be a non-empty character string.")
   }
-  if (!is.logical(human_readable) || is.na(human_readable) ||
-      is.null(human_readable)) {
+  if (!is.logical(human_readable) || length(human_readable) != 1L ||
+      is.na(human_readable)) {
     ecokit::stop_ctx("'human_readable' must be a logical value.")
   }
-  if (!is.logical(recursive) || is.na(recursive) || is.null(recursive)) {
+  if (!is.logical(recursive) || length(recursive) != 1L || is.na(recursive)) {
     ecokit::stop_ctx("'recursive' must be a logical value.")
   }
 
   # Normalize path
   directory <- ecokit::normalize_path(directory)
 
-  # Check directory accessibility (read permission)
-  if (file.access(directory, mode = 4L) != 0L) {
-    ecokit::stop_ctx("Directory is not readable: ", directory = directory)
-  }
-
-  # Check if directory exists and is a directory
-  if (!fs::dir_exists(directory)) {
+  # Check that the path exists and is a directory before checking permissions,
+  # so that a missing directory is not reported as unreadable
+  if (!fs::file_exists(directory)) {
     ecokit::stop_ctx("Directory does not exist", directory = directory)
   }
   if (!fs::is_dir(directory)) {
     ecokit::stop_ctx("Path is not a directory", directory = directory)
+  }
+
+  # Check directory accessibility (read permission)
+  if (file.access(directory, mode = 4L) != 0L) {
+    ecokit::stop_ctx("Directory is not readable", directory = directory)
   }
 
   # Collect file information
@@ -119,13 +122,9 @@ dir_size <- function(directory, human_readable = TRUE, recursive = TRUE) {
   files <- fs::dir_info(
     path = directory, recurse = recursive, all = TRUE, fail = FALSE)
 
-  # Calculate total size
-  if (nrow(files) == 0L) {
-    # Handle empty directories
-    total_size <- 0L
-  } else {
-    total_size <- sum(files$size, na.rm = TRUE)
-  }
+  # Calculate total size of regular files; directory entries have a size of
+  # their own (e.g. 4 KB on Linux), which is not part of the content
+  total_size <- sum(files$size[files$type == "file"], na.rm = TRUE)
 
   # Format output
   if (human_readable) {

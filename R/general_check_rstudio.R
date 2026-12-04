@@ -20,99 +20,163 @@
 #' @export
 #' @examples
 #' check_rstudio()
-
 check_rstudio <- function() {
+  posit_url <- "https://docs.posit.co/ide/user/download.html"
 
-  Download <- NULL
+  ## --- Retrieve the latest online version -------------------------------
 
-  ecokit::check_packages(
-    c("rvest", "xml2", "rstudioapi", "stringr", "crayon", "purrr"))
-
-  posit_url <- "https://docs.posit.co/ide/user/"
-
-  # --- Try to retrieve and parse the online version ---
-
-  # Wrapped in tryCatch because a change in the posit webpage structure (e.g. no
-  # table, renamed column, different download-link format) would otherwise throw
-  # an error or silently return an empty/invalid result
+  ecokit::check_packages("xml2")
 
   online_version <- tryCatch(
     {
-      online_table <- xml2::read_html(posit_url) %>%
-        rvest::html_table()
+      page <- xml2::read_html(
+        posit_url,
+        options = "RECOVER"
+      )
 
-      if (length(online_table) == 0L) {
+      page_text <- xml2::xml_text(page)
+
+      version_match <- regmatches(
+        page_text,
+        regexpr(
+          "Installers for RStudio [0-9]+\\.[0-9]+\\.[0-9]+", # nolint
+          page_text
+        )
+      )
+
+      if (length(version_match) == 0L || !nzchar(version_match)) {
         NULL
       } else {
-        dplyr::bind_rows(online_table) %>%
-          dplyr::filter(stringr::str_detect(Download, "RStudio-2")) %>%
-          dplyr::pull(Download) %>%
-          stringr::str_remove_all("RStudio-|....$") %>%
-          unique() %>%
-          stringr::str_replace_all("-", ".")
+        sub(
+          "^Installers for RStudio ",
+          "",
+          version_match
+        )
       }
     },
-    error = function(e) NULL)
+    error = function(e) NULL
+  )
 
-  # --- Flag whether the online lookup actually succeeded ---
+  online_ok <- !is.null(online_version) &&
+    length(online_version) == 1L &&
+    nzchar(online_version)
 
-  # `online_version` can be NULL (page/table missing) or character(0) (table
-  # found, but no row matched the expected "RStudio-2..." pattern), both of
-  # which indicate the posit page layout has likely changed
-  online_ok <- !is.null(online_version) && length(online_version) > 0L
+  ## --- Report online lookup failure -------------------------------------
 
   if (!online_ok) {
     cat(
       crayon::red(
-        "Could not retrieve the latest RStudio version online.\n",
-        "The posit website structure may have changed; please check ",
-        "manually:\n", posit_url, "\n", sep = ""))
+        paste0(
+          "Could not retrieve the latest RStudio version online.\n",
+          "Please check manually:\n",
+          posit_url,
+          "\n"
+        )
+      )
+    )
   }
 
-  if (Sys.getenv("RSTUDIO") == "1" && rstudioapi::isAvailable()) {
+  ## --- Check installed version ------------------------------------------
 
-    installed_version <- rstudioapi::versionInfo() %>%
-      purrr::pluck("long_version") %>%
-      stringr::str_replace_all("\\+", "\\.")
+  if (Sys.getenv("RSTUDIO") == "1") {
+    ecokit::check_packages("rstudioapi")
 
-    if (!online_ok) {
+    installed_version <- tryCatch(
+      {
+        version_info <- rstudioapi::versionInfo()
 
-      # Online version unknown, but we can still report what is installed
+        long_version <- version_info$long_version
+
+        version_match <- regmatches(
+          long_version,
+          regexpr(
+            "[0-9]+\\.[0-9]+\\.[0-9]+", # nolint
+            long_version
+          )
+        )
+
+        if (length(version_match) == 0L || !nzchar(version_match)) {
+          NULL
+        } else {
+          version_match
+        }
+      },
+      error = function(e) NULL
+    )
+
+    if (is.null(installed_version)) {
       cat(
-        crayon::blue(
-          "Installed R-Studio version:",
-          crayon::red(crayon::bold(installed_version)), ".",
-          sep = ""))
+        crayon::red(
+          "Could not determine the installed RStudio version.\n"
+        )
+      )
+    } else if (online_ok) {
+      comparison <- utils::compareVersion(
+        installed_version,
+        online_version
+      )
 
-    } else if (identical(online_version, installed_version)) {
-
-      cat(
-        crayon::blue(
-          "You are using the most recent version of R-Studio: v",
-          crayon::red(crayon::bold(installed_version)), ".",
-          sep = ""))
-
+      if (comparison == 0L) {
+        cat(
+          crayon::blue(
+            paste0(
+              "You are using the latest RStudio version: v",
+              crayon::red(crayon::bold(installed_version)),
+              ".\n"
+            )
+          )
+        )
+      } else if (comparison < 0L) {
+        cat(
+          crayon::blue(
+            paste0(
+              "A newer RStudio version is available: v",
+              crayon::red(crayon::bold(online_version)),
+              ".\nInstalled version: ",
+              crayon::red(crayon::bold(installed_version)),
+              ".\nPlease consider updating RStudio.\n"
+            )
+          )
+        )
+      } else {
+        cat(
+          crayon::blue(
+            paste0(
+              "Your installed RStudio version (",
+              crayon::red(crayon::bold(installed_version)),
+              ") is newer than the version listed online (",
+              crayon::red(crayon::bold(online_version)),
+              ").\n"
+            )
+          )
+        )
+      }
     } else {
-
       cat(
         crayon::blue(
-          "R-Studio version:",
-          crayon::red(crayon::bold(online_version)),
-          "is available.\nInstalled R-studio version:",
-          crayon::red(crayon::bold(installed_version)),
-          "\nPlease consider updating R-Studio.\n"))
+          paste0(
+            "Installed RStudio version: ",
+            crayon::red(crayon::bold(installed_version)),
+            ".\n"
+          )
+        )
+      )
     }
-
   } else if (online_ok) {
     cat(
       paste0(
-        "Not called from RStudio. The most recent version of RStudio is ",
-        crayon::red(crayon::bold(online_version)), ".\n"))
+        "Not called from RStudio. The latest available version is v",
+        crayon::red(crayon::bold(online_version)),
+        ".\n"
+      )
+    )
   } else {
     cat(
       paste0(
-        "Not called from RStudio, and the installed version can not be ",
-        "determined outside of RStudio.\n"))
+        "Not called from RStudio. The installed version cannot be ",
+        "determined outside RStudio.\n"
+      )
+    )
   }
 
   invisible(NULL)

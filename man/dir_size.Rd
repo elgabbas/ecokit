@@ -27,9 +27,11 @@ recursively. The size can be returned in bytes or in a human-readable format
 }
 \details{
 The function uses \code{\link[fs:dir_info]{fs::dir_info()}} to recursively calculate the
-total size of all files in the specified directory. It handles edge cases
-such as: non-existent directories, invalid or inaccessible paths, empty
-directories, and cross-platform path normalization.
+total size of all files in the specified directory. Only regular files
+are counted; the size of the directory entries themselves (e.g. 4 KB per
+directory on Linux) is not. It handles edge cases such as: non-existent
+directories, invalid or inaccessible paths, empty directories, and
+cross-platform path normalization.
 }
 \examples{
 # Calculate the size of the current working directory (recursive)

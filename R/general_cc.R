@@ -14,14 +14,14 @@
 #'   (e.g., `1:3`). Invalid R symbols (e.g., `12a`) will cause an error unless
 #'   quoted.
 #' @param collapse An optional single character string to separate concatenated
-#'   elements (e.g., `""`, " "` or `","`). If `NULL` (default), returns a
+#'   elements (e.g., `""`, `" "` or `","`). If `NULL` (default), returns a
 #'   character vector of individual elements.
 #' @param unique Logical. If `TRUE`, returns only unique values. Default is
 #'   `FALSE`.
 #' @param sort Logical. If `TRUE`, sorts the result alphanumerically using
 #'   [gtools::mixedsort]. Default is `FALSE`.
 #' @return A single character string with concatenated inputs (if `collapse` is
-#'   a string) or a character vector (if `collapse = NULL``).
+#'   a string) or a character vector (if `collapse = NULL`).
 #' @author Ahmed El-Gabbas
 #' @export
 #' @name cc
@@ -53,22 +53,27 @@
 #' sort(c("A1", "A2", "A10", "A010", "A25")) # base sort
 #'
 #' \dontrun{
-#'   # Invalid symbol (will error)
-#'   cc(12a)
-#'   # Valid when quoted or backticked
-#'   cc("12a")
-#'   cc(`12a`)
+#' # Invalid symbol (will error)
+#' # cc(12a)
+#'
+#' # Valid when quoted or backticked
+#' cc("12a")
+#' cc(`12a`)
 #' }
-
 cc <- function(..., collapse = NULL, unique = FALSE, sort = FALSE) {
-
   # Validate collapse argument
-  if (!is.null(collapse) &&
-      (!is.character(collapse) || length(collapse) != 1L)) {
+  if (
+    !is.null(collapse) &&
+      (!is.character(collapse) || length(collapse) != 1L)
+  ) {
     ecokit::stop_ctx(
       "`collapse` must be `NULL` or a single character string.",
-      collapse = collapse)
+      collapse = collapse
+    )
   }
+
+  # Expressions are evaluated where `cc()` was called, not inside purrr
+  caller <- rlang::caller_env()
 
   # Capture all inputs as expressions
   inputs <- tryCatch(
@@ -76,35 +81,38 @@ cc <- function(..., collapse = NULL, unique = FALSE, sort = FALSE) {
     error = function(e) {
       ecokit::stop_ctx(
         paste0(
-          "Invalid input: ", e$message,
+          "Invalid input: ",
+          e$message,
           ". Ensure inputs are valid R symbols, quoted strings, ",
-          "or simple expressions."))
-    })
+          "or simple expressions."
+        )
+      )
+    }
+  )
 
-  result <- inputs %>%
+  result <- inputs |>
     purrr::map(
-      .f = ~ {
-
-        item_class <- class(.x)
-
-        if (inherits(.x, "name")) {
+      .f = function(x) {
+        if (inherits(x, "name")) {
           # Unquoted symbols (e.g., A, B)
-          rlang::as_string(.x)
+          rlang::as_string(x)
         } else {
           # Strings, numbers, or expressions
           tryCatch(
             expr = {
               # Evaluate if possible (e.g., 1:3, numbers)
-              evaluated <- eval(.x, envir = parent.frame())
+              evaluated <- eval(x, envir = caller)
               # Convert to string
               as.character(evaluated)
             },
             error = function(e) {
-              deparse(.x)
-            })
+              deparse(x)
+            }
+          )
         }
-      }) %>%
-    unlist() %>%
+      }
+    ) |>
+    unlist(use.names = FALSE) |>
     stringr::str_remove_all("`")
 
   if (unique) {
@@ -114,7 +122,8 @@ cc <- function(..., collapse = NULL, unique = FALSE, sort = FALSE) {
   if (sort) {
     if (!requireNamespace("gtools", quietly = TRUE)) {
       ecokit::stop_ctx(
-        "The `gtools` package is required for alphanumeric sorting.")
+        "The `gtools` package is required for alphanumeric sorting."
+      )
     }
 
     result <- gtools::mixedsort(result)

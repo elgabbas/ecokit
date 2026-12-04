@@ -74,8 +74,8 @@ scrape_link <- function(url, sort_by = c("link", "link_text")) {
   webpage <- xml2::read_html(url)
 
   # Extract the base URL from the <base> tag, if present
-  base_url <- webpage %>%
-    rvest::html_node("base") %>%
+  base_url <- webpage |>
+    rvest::html_node("base") |>
     rvest::html_attr("href")
 
   # If no <base> tag, use the input url as the base
@@ -87,34 +87,36 @@ scrape_link <- function(url, sort_by = c("link", "link_text")) {
   # Extract the URLs
   output <- purrr::map_dfr(
     .x = links,
-    .f = ~ tibble::tibble(
-      link = stringr::str_trim(rvest::html_attr(.x, "href")),
-      link_text = stringr::str_trim(rvest::html_text(.x)))) %>%
+    .f = function(x) {
+      tibble::tibble(
+        link = stringr::str_trim(rvest::html_attr(x, "href")),
+        link_text = stringr::str_trim(rvest::html_text(x)))
+    }) |>
     # Remove empty or anchor links
     dplyr::filter(
       !is.na(link) & !stringr::str_starts(link, "#"),
       link != "..", nzchar(link_text),
-      !startsWith(link, "^javascript:"), !startsWith(link, "^mailto:"),
-      !is.na(link) & nzchar(link)) %>%
+      !grepl("^(javascript|mailto):", link, ignore.case = TRUE),
+      !is.na(link) & nzchar(link)) |>
     # If the link is relative, make it absolute using the base URL
     dplyr::mutate(
       link = purrr::map_chr(
         .x = link,
-        .f = ~ {
-          if (stringr::str_starts(.x, "http://|https://")) {
-            .x
+        .f = function(x) {
+          if (stringr::str_starts(x, "http://|https://")) {
+            x
           } else {
-            xml2::url_absolute(.x, base = base_url)
+            xml2::url_absolute(x, base = base_url)
           }
         }),
       link = stringr::str_replace_all(link, " ", "%20"),
       link_text = {
-        stringr::str_remove_all(link_text, "\n") %>%
-          stringr::str_replace_all("\\s+", " ") %>%
+        stringr::str_remove_all(link_text, "\n") |>
+          stringr::str_replace_all("\\s+", " ") |>
           stringr::str_trim()
-      }) %>%
-    dplyr::distinct() %>%
-    dplyr::select(link_text, link) %>%
+      }) |>
+    dplyr::distinct() |>
+    dplyr::select(link_text, link) |>
     dplyr::arrange(dplyr::across(tidyselect::all_of(sort_by)))
 
   return(output)

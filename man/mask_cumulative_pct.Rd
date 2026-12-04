@@ -34,13 +34,23 @@ also identifies cells with zero observations. For more information, see \href{ht
 \examples{
 require(terra)
 
+# A small raster of counts
+set.seed(1)
+r <- terra::rast(nrows = 20, ncols = 20, vals = stats::rpois(400, 3))
+r_masks <- mask_cumulative_pct(rast = r, top_pct = 90)
+r_masks
+plot(r_masks)
+
+\dontrun{
+# The following example downloads a raster from OSF
 temp_dir <- fs::path(fs::path_temp(), "sampling_efforts")
 fs::dir_create(temp_dir)
 
 # Sampling effort raster for birds (number of observations at 20 km
 # resolution)
 efforts_birds_all <- get_sampling_effort(
-  group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir)
+  group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir
+)
 efforts_birds_all_r <- terra::rast(efforts_birds_all$local_path)
 
 result <- mask_cumulative_pct(rast = efforts_birds_all_r, top_pct = 90)
@@ -48,24 +58,25 @@ result
 
 # Areas contributing to the top 90\% of cumulative sum (log10 scale; computed
 # on the global scale and cropped to USA)
-result$top_90_percent_cumulative \%>\%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) \%>\%
-  log10() \%>\%
+result$top_90_percent_cumulative |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
 
 # Areas contributing to the lowest 10\% of cumulative sum (log10 scale;
 # computed on the global scale and cropped to USA)
-result$lowest_10_percent_cumulative \%>\%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) \%>\%
-  log10() \%>\%
+result$lowest_10_percent_cumulative |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
 
 # Areas with zero observations (computed on the global scale and cropped to
 # USA)
-result$zero_observations \%>\%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) \%>\%
+result$zero_observations |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
   plot()
 
 fs::dir_delete(temp_dir)
+}
 
 }

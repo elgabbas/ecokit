@@ -37,11 +37,12 @@ for each file.}
 
 \item{n_threads}{Integer. Number of threads for reading \code{qs2} files. Must be
 a positive integer. See \link[qs2:qs_read]{qs2::qs_read} for more details. If it exceeds
-\code{\link[parallelly:availableCores]{parallelly::availableCores()}}, it is silently clamped to the number of
-available cores (with a warning); see \code{\link[=validate_n_cores]{validate_n_cores()}}.}
+\code{\link[parallelly:availableCores]{parallelly::availableCores()}}, it is clamped to the number of available
+cores (with a warning); see \code{\link[=validate_n_cores]{validate_n_cores()}}.}
 
-\item{timeout}{Integer. Maximum time in seconds allowed for the file-loading
-attempt (per file) before it is treated as a failure. Default \code{120L}.}
+\item{timeout}{Integer. Intended maximum time in seconds for loading a file.
+Must be a positive integer. Currently validated but not enforced; kept for
+backward compatibility.}
 }
 \value{
 Logical: \code{TRUE} if all checks pass; \code{FALSE} otherwise.
@@ -59,14 +60,20 @@ extension (case-insensitive). If the extension is unrecognised, it returns
 \itemize{
 \item \strong{RData}: Checked with \code{\link[=check_rdata]{check_rdata()}}, read using \link{load_as}
 \item \strong{qs2}: Checked with \code{\link[=check_qs]{check_qs()}}, read using \link[qs2:qs_read]{qs2::qs_read}
-\item \strong{rds}: Checked with \code{\link[=check_rds]{check_rds()}}, read using \link{readRDS}
+\item \strong{rds}: Checked with \code{\link[=check_rds]{check_rds()}}, read using \link{load_as} (i.e.
+\link[base:readRDS]{base::readRDS})
 \item \strong{feather}: Checked with \code{\link[=check_feather]{check_feather()}}, read using
-\link[arrow:read_feather]{arrow::read_feather}
+\link[arrow:read_ipc_file]{arrow::read_ipc_file}
+
+\code{\link[=check_data]{check_data()}} treats any warning raised while loading a file as a
+failure, and retries a failed load up to five times, as loading can fail
+transiently on network file systems. With \code{warning = TRUE}, a single
+warning is issued for each file that still fails.
 
 For \code{feather} files specifically, a lightweight, pure-R check of the Arrow
 IPC file-format magic bytes (\code{"ARROW1"} at the start and end of the file)
 is performed first. This is fast, allocates no native memory, and filters
-out most corrupted files before \code{arrow::read_feather} is ever called.
+out most corrupted files before \code{arrow::read_ipc_file} is ever called.
 }
 }
 \examples{
@@ -90,7 +97,9 @@ check_rdata(rdata_file)
 # Invalid RData file (corrupted)
 bad_rdata <- fs::path(temp_dir, "invalid.Rdata")
 writeLines("not an RData file", bad_rdata)
+
 check_rdata(bad_rdata)
+
 check_rdata(bad_rdata, warning = FALSE)
 
 # |||||||||||||||||||||||||||||||||||||||
@@ -106,6 +115,7 @@ check_qs(qs_file, n_threads = 1L)
 bad_qs <- fs::path(temp_dir, "invalid.qs2")
 writeLines("not a qs2 file", bad_qs)
 check_qs(bad_qs, n_threads = 1L)
+
 check_qs(bad_qs, n_threads = 1L, warning = FALSE)
 
 # |||||||||||||||||||||||||||||||||||||||
@@ -121,6 +131,7 @@ check_rds(rds_file)
 bad_rds <- fs::path(temp_dir, "invalid.rds")
 writeLines("not an rds file", bad_rds)
 check_rds(bad_rds)
+
 check_rds(bad_rds, warning = FALSE)
 
 # |||||||||||||||||||||||||||||||||||||||
@@ -129,13 +140,14 @@ check_rds(bad_rds, warning = FALSE)
 
 # Valid feather file
 feather_file <- fs::path(temp_dir, "valid.feather")
-arrow::write_feather(data, feather_file)
+arrow::write_ipc_file(x = data, sink = feather_file)
 check_feather(feather_file)
 
 # Invalid feather file (corrupted)
 bad_feather <- fs::path(temp_dir, "invalid.feather")
 writeLines("not a feather file", bad_feather)
 check_feather(bad_feather)
+
 check_feather(bad_feather, warning = FALSE)
 
 # |||||||||||||||||||||||||||||||||||||||
@@ -150,7 +162,8 @@ check_data("nonexistent.rds")
 
 all_files <- c(
   rdata_file, bad_rdata, qs_file, bad_qs, rds_file, bad_rds,
-  feather_file, bad_feather)
+  feather_file, bad_feather
+)
 
 check_data(all_files)
 

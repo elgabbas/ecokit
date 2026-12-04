@@ -188,7 +188,7 @@ get_option_with_default <- function(option_name, fun_name, arg_name) {
   }
 
   # Get default argument value; will be NULL for primitives/C++/S4/non-standard
-  default <- tryCatch(formals(fn)[[arg_name]], error = function(e) NULL)
+  default <- tryCatch(formals(fn)[[arg_name]], error = \(e) NULL)
 
   # Evaluate default if it's a language object (e.g., expression, call)
   default <- if (is.language(default)) eval(default) else default

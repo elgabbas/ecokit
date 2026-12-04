@@ -47,4 +47,4 @@ features, please:
   collaboration ideas or questions.
 
 <span class="TRUE" style="color: grey !important;">Last update:
-2026-07-28</span>
+2026-12-04</span>

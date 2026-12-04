@@ -4,15 +4,17 @@
 
 #' Check if a raster stack reads from disk or memory
 #'
-#' This function checks whether the layers of a RasterStack object are stored in
-#' memory or read from disk.  It prints messages indicating whether all layers
-#' are in memory, all layers are on disk, or a mix of both. If there's a mix, it
-#' specifies which layers are on disk.
+#' This function checks whether the layers of a `RasterStack` or `SpatRaster`
+#' object are stored in memory or read from disk. It prints messages indicating
+#' whether all layers are in memory, all layers are on disk, or a mix of both.
+#' If there's a mix, it specifies which layers are on disk.
 #' @author Ahmed El-Gabbas
 #' @export
 #' @name check_stack_in_memory
-#' @param stack A RasterStack object. If `NULL`, empty, or not a `RasterStack`,
-#'   the function stops with an error or prints a message for empty stacks.
+#' @param stack A `RasterStack`, `SpatRaster` or `PackedSpatRaster` object. A
+#'   `PackedSpatRaster` is unwrapped first, so its layers are always in memory.
+#'   If `NULL` or of another class, the function stops with an error; for an
+#'   empty stack, it prints a message.
 #' @return Returns `invisible(NULL)` and prints messages to the console
 #'   indicating whether all layers are in memory, all are read from disk, or a
 #'   mix (specifying which layers are read from disk).
@@ -60,18 +62,25 @@ check_stack_in_memory <- function(stack = NULL) {
     stack <- terra::unwrap(stack)
   }
 
-  if (!inherits(stack, "RasterStack")) {
+  is_spat <- inherits(stack, "SpatRaster")
+  if (!is_spat && !inherits(stack, "RasterStack")) {
     ecokit::stop_ctx(
-      "The object should be a RasterStack object",
-      stack = stack, class_stack = class(stack))
+      "The object should be a RasterStack, SpatRaster or PackedSpatRaster",
+      class_stack = class(stack))
   }
 
   # Check for empty stack
-  if (raster::nlayers(stack) == 0L) {
+  n_layers <- if (is_spat) terra::nlyr(stack) else raster::nlayers(stack)
+  if (n_layers == 0L) {
     message("The stack is empty (no layers)")
+    return(invisible(NULL))
   }
 
-  in_memory <- purrr::map_lgl(raster::unstack(stack), raster::inMemory)
+  in_memory <- if (is_spat) {
+    terra::inMemory(stack, bylayer = TRUE)
+  } else {
+    purrr::map_lgl(raster::unstack(stack), raster::inMemory)
+  }
 
   if (all(in_memory)) {
     message("All stack layers reads from ", crayon::bold("memory"))

@@ -63,8 +63,8 @@
 #'       x = x_values[Z],
 #'       y = stringr::str_extract(y_values[Z], "B.+$"),
 #'       z = Z)
-#' }) %>%
-#' dplyr::bind_rows() %>%
+#' }) |>
+#' dplyr::bind_rows() |>
 #' print()
 #'
 #' # ----------------------------------------------------
@@ -79,8 +79,8 @@
 #'       x = x,
 #'       y = stringr::str_extract(y, "B.+$"),
 #'       z = terra::rast(system.file("ex/elev.tif", package = "terra")))
-#'   }) %>%
-#'   dplyr::bind_rows() %>%
+#'   }) |>
+#'   dplyr::bind_rows() |>
 #'   print()
 #'
 #' # ----------------------------------------------------
@@ -155,13 +155,13 @@ record_arguments <- function(out_path = NULL) {
   # Replace any NULL values with the string "NULL" for consistency
   passed_args <- purrr::map(
     .x = passed_args,
-    .f = ~ {
-      if (is.null(.x)) {
+    .f = function(x) {
+      if (is.null(x)) {
         # Convert NULL to "NULL" string
         "NULL"
       } else {
         # Keep non-NULL values unchanged (e.g., expressions, scalars)
-        .x
+        x
       }
     })
 
@@ -226,13 +226,13 @@ record_arguments <- function(out_path = NULL) {
   # Replace any NULL values with "NULL" string to maintain consistency
   final_evaluated_args <- purrr::map(
     .x = final_evaluated_args,
-    .f = ~ {
-      if (is.null(.x)) {
+    .f = function(x) {
+      if (is.null(x)) {
         # Convert NULL to "NULL" string
         "NULL"
       } else {
         # Keep non-NULL values unchanged
-        .x
+        x
       }
     })
 

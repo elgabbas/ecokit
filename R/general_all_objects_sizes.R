@@ -102,8 +102,8 @@ all_objects_sizes <- function(
 
     all_vars_size <- purrr::map_dfr(
       .x = all_variables,
-      .f = ~{
-        object <- get(.x, envir = current_environment)
+      .f = function(x) {
+        object <- get(x, envir = current_environment)
         object_class <- paste(class(object), collapse = "_")
 
         tryCatch({
@@ -111,18 +111,18 @@ all_objects_sizes <- function(
           size_mb <- round(as.numeric(size_mb), n_decimals)
           return(
             tibble::tibble(
-              object = .x, object_class = object_class,
+              object = x, object_class = object_class,
               size_mb = size_mb))
 
         }, error = function(e) {
           tibble::tibble(
-            object = .x, object_class = object_class, size_mb = NA_real_)
+            object = x, object_class = object_class, size_mb = NA_real_)
         })
-      }) %>%
+      }) |>
       dplyr::mutate(
         percent = round(
-          100L * .data$size_mb / sum(.data$size_mb, na.rm = TRUE), 2L)) %>%
-      dplyr::arrange(dplyr::desc(.data$size_mb)) %>%
+          100L * .data$size_mb / sum(.data$size_mb, na.rm = TRUE), 2L)) |>
+      dplyr::arrange(dplyr::desc(.data$size_mb)) |>
       dplyr::filter(
         .data$size_mb >= greater_than | is.na(.data$size_mb))
 
@@ -139,9 +139,9 @@ all_objects_sizes <- function(
       print(all_vars_size, n = n_objects)
 
       if (anyNA(all_vars_size$size_mb)) {
-        na_var <- all_vars_size %>%
-          dplyr::filter(is.na(.data$size_mb)) %>%
-          dplyr::pull(.data$object) %>%
+        na_var <- all_vars_size |>
+          dplyr::filter(is.na(.data$size_mb)) |>
+          dplyr::pull(.data$object) |>
           paste(collapse = " | ")
 
         cat(crayon::blue(

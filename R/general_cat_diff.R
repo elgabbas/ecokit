@@ -19,6 +19,8 @@
 #' @param cat_info Logical. If `TRUE`, prints a session summary using
 #'   [ecokit::info_chunk] ("Session summary"). Defaults to `FALSE`.
 #' @param ... Additional arguments for [cat_time].
+#' @param cat_timestamp logical; whether to include the time in the timestamp.
+#'   Default is `FALSE`. See [cat_time()].
 #' @param verbose logical; whether to print output to console. Default is
 #'   `TRUE`. If `FALSE`, the function does nothing. This is useful to suppress
 #'   the function output in certain contexts.
@@ -94,7 +96,7 @@ cat_diff <- function(
   }
 
   period <- lubridate::time_length(
-    lubridate::now(tzone = "CET") - init_time) %>%
+    lubridate::now(tzone = "CET") - init_time) |>
     lubridate::seconds_to_period()
   period_hours <- stringr::str_pad(
     (lubridate::hour(period) + 24L * lubridate::day(period)),
@@ -104,8 +106,7 @@ cat_diff <- function(
   period_seconds <- stringr::str_pad(
     round(lubridate::second(period)), width = 2L, pad = "0")
 
-  paste0(period_hours, ":", period_minutes, ":", period_seconds) %>%
-    paste0(prefix, .) %>%
+  paste0(prefix, period_hours, ":", period_minutes, ":", period_seconds) |>
     ecokit::cat_time(level = level, cat_timestamp = cat_timestamp, ...)
 
   return(invisible(NULL))

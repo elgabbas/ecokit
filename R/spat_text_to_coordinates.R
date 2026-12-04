@@ -24,13 +24,13 @@
 #' @export
 #' @examples
 #' c("POINT (11.761 46.286)", "POINT (14.8336 42.0422)",
-#'   "POINT (16.179999 38.427214)") %>%
-#'  purrr::map(text_to_coordinates) %>%
+#'   "POINT (16.179999 38.427214)") |>
+#'  purrr::map(text_to_coordinates) |>
 #'  dplyr::bind_rows()
 #'
 #' c("POINT (11.761 46.286)", "POINT (14.8336 42.0422)",
-#'   "POINT (16.179999 38.427214)") %>%
-#'  purrr::map(text_to_coordinates, name_x = "Long", name_y = "Lat") %>%
+#'   "POINT (16.179999 38.427214)") |>
+#'  purrr::map(text_to_coordinates, name_x = "Long", name_y = "Lat") |>
 #'  dplyr::bind_rows()
 
 text_to_coordinates <- function(
@@ -40,13 +40,13 @@ text_to_coordinates <- function(
     ecokit::stop_ctx("Input string cannot be NULL", text = text)
   }
 
-  text %>%
+  text |>
     # convert string to 2-columns data frame
-    stringr::str_remove_all("POINT \\(|POINT\\(|\\)") %>%
-    stringr::str_split_fixed(" ", 2L) %>%
-    as.numeric() %>%
-    matrix(ncol = 2L, byrow = FALSE) %>%
-    as.data.frame() %>%
-    stats::setNames(c(name_x, name_y)) %>%
+    stringr::str_remove_all("POINT \\(|POINT\\(|\\)") |>
+    stringr::str_split_fixed(" ", 2L) |>
+    as.numeric() |>
+    matrix(ncol = 2L, byrow = FALSE) |>
+    as.data.frame() |>
+    stats::setNames(c(name_x, name_y)) |>
     tibble::as_tibble()
 }

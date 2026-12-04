@@ -39,7 +39,7 @@
 #' tmp <- fs::path_temp("example_files")
 #' fs::dir_create(tmp)
 #' files <- c("a.qs2", "b.qs2", "c.qs2")
-#' purrr::walk(file.path(tmp, files), .f = ~ writeLines("test content", .x))
+#' purrr::walk(file.path(tmp, files), .f = \(x) writeLines("test content", x))
 #'
 #' # Create an uncompressed tar archive
 #' tar_file <- fs::path(tmp, "archive.tar")
@@ -58,7 +58,7 @@
 #'   compress = "gzip", overwrite = TRUE)
 #'
 #' # Compare the two archives
-#' fs::file_info(c(tar_file, tar_gz_file)) %>%
+#' fs::file_info(c(tar_file, tar_gz_file)) |>
 #'  dplyr::select(path, size, type)
 #'
 #' @export
@@ -67,6 +67,8 @@
 create_tar <- function(
     files, dir_source, path_tar, compress  = c("none", "gzip", "bzip2", "xz"),
     chmod = NULL, overwrite = FALSE) {
+
+  ecokit::check_packages("withr")
 
 
   # # |||||||||||||||||||||||||||||||||||||||

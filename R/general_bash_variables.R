@@ -49,7 +49,9 @@
 #' - Arguments must be `variable=value` (e.g., `input_file=data.csv`).
 #' - Variable names must be valid R names: start with a letter or underscore,
 #'   followed by letters, numbers, or underscores (e.g., `max_iter`, `_flag`).
-#' - Values can be any string, including empty strings (e.g., `config_file=`).
+#' - Values can be any string, including empty strings (e.g., `config_file=`)
+#'   and strings containing `=` (only the first `=` separates the name from the
+#'   value, e.g. `filter=year=2020`).
 #' - Values are assigned as character strings; convert types in the script if
 #'   needed (e.g., `as.numeric(n_iterations)` for numbers).
 #'
@@ -91,9 +93,21 @@
 #'   "n_iterations"])`).
 
 bash_variables <- function() {
+  .parse_bash_variables(commandArgs(trailingOnly = TRUE))
+}
 
-  # Get command line arguments
-  command_arguments <- commandArgs(trailingOnly = TRUE)
+## |------------------------------------------------------------------------| #
+# .parse_bash_variables ----
+## |------------------------------------------------------------------------| #
+
+#' Parse `variable=value` command line arguments
+#'
+#' @param command_arguments Character vector of command line arguments.
+#' @return A tibble with columns `name` and `value`.
+#' @keywords internal
+#' @noRd
+
+.parse_bash_variables <- function(command_arguments) {
 
   # Check if arguments exist
   if (length(command_arguments) == 0L) {
@@ -112,11 +126,12 @@ bash_variables <- function() {
       invalid_args = command_arguments[!valid_format])
   }
 
-  # Convert arguments to data frame
-  args_df <- command_arguments %>%
-    stringr::str_split("=", simplify = TRUE) %>%
-    as.data.frame(stringsAsFactors = FALSE) %>%
-    stats::setNames(c("name", "value")) %>%
+  # Convert arguments to data frame; split at the first "=" only, so that
+  # values can contain "="
+  args_df <- command_arguments |>
+    stringr::str_split_fixed("=", n = 2L) |>
+    as.data.frame(stringsAsFactors = FALSE) |>
+    stats::setNames(c("name", "value")) |>
     tibble::tibble()
 
   # Check for empty variables

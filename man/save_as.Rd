@@ -15,8 +15,13 @@ save_as(
 }
 \arguments{
 \item{object}{The input object to be saved. This can be an actual R object or
-a character string representing the name of an object. If input object is a
-\code{SpatRaster}, it will be converted to a \code{PackedSpatRaster} before saving.}
+a single character string naming an object in the calling environment.
+Character vectors of any other length are saved as data; to save a single
+string as data, wrap it in \code{\link[=I]{I()}}. \code{terra} objects (\code{SpatRaster},
+\code{SpatVector}, \code{SpatRasterDataset}, \code{SpatRasterCollection}, \code{SpatExtent})
+are packed with \code{\link[terra:wrap]{terra::wrap()}} before saving, as their unpacked form
+cannot be restored from a file. Use \code{load_as(unwrap_r = TRUE)} to unpack
+them when loading.}
 
 \item{object_name}{Character. The new name for the saved \code{RData} object. This
 name is used when the object is loaded back into R. Default is \code{NULL}. This
@@ -31,11 +36,11 @@ directory and the file name.}
 
 \item{feather_compression}{Character. The compression algorithm to use when
 saving the object in the \code{feather} format. The default is "zstd". See
-\link[arrow:write_feather]{arrow::write_feather}.}
+\link[arrow:write_ipc_file]{arrow::write_ipc_file}.}
 
 \item{...}{Additional arguments to be passed to the respective save
 functions. \link[base:save]{base::save} for \code{RData} files; \link[qs2:qs_save]{qs2::qs_save} for \code{qs2} files;
-\link[arrow:write_feather]{arrow::write_feather} for \code{feather} files; and \link[base:saveRDS]{base::saveRDS} for \code{rds}
+\link[arrow:write_ipc_file]{arrow::write_ipc_file} for \code{feather} files; and \link[base:saveRDS]{base::saveRDS} for \code{rds}
 files.}
 }
 \value{
@@ -59,7 +64,8 @@ list.files(temp_dir)
 
 # save iris data as `iris2.RData` with `iris2` object name
 save_as(
-  object = tibble::tibble(iris), object_name = "iris2", out_path = out_file)
+  object = tibble::tibble(iris), object_name = "iris2", out_path = out_file
+)
 
 list.files(temp_dir, pattern = "^.+.RData")
 

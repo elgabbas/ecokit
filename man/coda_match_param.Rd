@@ -23,8 +23,9 @@ The matched name as a character string, exactly as it appears in
 \description{
 Performs a case-insensitive lookup of a requested HMSC posterior parameter
 name against the names in \code{obj}. Returns the exact name as stored in the coda
-object (e.g. \code{"AlphaInd"} when HMSC >= 3.4-0 is used, or \code{"Alpha"} for older
-versions) so callers do not need to hard-code version-specific names.
+object (e.g. \code{"alpha"} or \code{"Alpha"}, depending on the Hmsc version) so
+callers do not need to hard-code version-specific names. Names must match
+fully; partial matches are not returned.
 }
 \author{
 Ahmed El-Gabbas

@@ -64,7 +64,7 @@ maxent_open <- function() {
   # Check if dismo::maxent is functional (Java/rJava configuration)
   maxent_available <- tryCatch(
     expr = dismo::maxent(silent = TRUE),
-    error = function(e) FALSE)
+    error = \(e) FALSE)
   if (!maxent_available) {
     stop(
       "MaxEnt is not available. Please ensure Java and rJava are ",
@@ -155,12 +155,12 @@ maxent_open <- function() {
 #'   predictors <- list.files(
 #'     path = fs::path(
 #'       system.file(package = "dismo"), "ex"),
-#'     pattern = "grd", full.names = TRUE) %>%
+#'     pattern = "grd", full.names = TRUE) |>
 #'     raster::stack()
 #'
 #'   occurence <- fs::path(
-#'     system.file(package = "dismo"), "ex", "bradypus.csv") %>%
-#'     read.table(header = TRUE, sep = ",") %>%
+#'     system.file(package = "dismo"), "ex", "bradypus.csv") |>
+#'     read.table(header = TRUE, sep = ",") |>
 #'     dplyr::select(-1)
 #'   # fit model, biome is a categorical variable
 #'   me <- maxent(predictors, occurence, factors='biome')
@@ -200,7 +200,7 @@ maxent_variable_importance <- function(model = NULL) {
   # Convert matrix to data frame, preserving rownames as variable names
   results_df <- as.data.frame(results)
   results_df$variable <- rownames(results_df)
-  results_df <- tibble::tibble(results_df) %>%
+  results_df <- tibble::tibble(results_df) |>
     stats::setNames(c("value", "variable"))
 
   # Extract percent contribution
@@ -208,9 +208,9 @@ maxent_variable_importance <- function(model = NULL) {
   if (nrow(contribution) == 0L) {
     ecokit::stop_ctx("No contribution data found in the model results.")
   }
-  contribution <- contribution %>%
+  contribution <- contribution |>
     dplyr::mutate(
-      variable = stringr::str_remove(variable, "\\.contribution$")) %>%
+      variable = stringr::str_remove(variable, "\\.contribution$")) |>
     dplyr::select(variable, percent_contribution = value)
 
 
@@ -221,10 +221,10 @@ maxent_variable_importance <- function(model = NULL) {
     ecokit::stop_ctx(
       "No permutation importance data found in the model results.")
   }
-  permutation_importance <- permutation_importance %>%
+  permutation_importance <- permutation_importance |>
     dplyr::mutate(
       variable = stringr::str_remove(
-        variable, "\\.permutation\\.importance$")) %>%
+        variable, "\\.permutation\\.importance$")) |>
     dplyr::select(variable, permutation_importance = value)
 
   # Join on variable name

@@ -15,8 +15,9 @@ load_as(
 }
 \arguments{
 \item{file}{Character. the file path or URL of the file to be loaded. If
-\code{file} is a URL, the function will download the file from the URL to a
-temporary file and load it.}
+\code{file} is a URL (starting with \verb{http://}, \verb{https://} or \verb{ftp://}), the
+function will download the file from the URL to a temporary file and load
+it.}
 
 \item{n_threads}{Number of threads to use when reading \code{qs2} files. See
 \link[qs2:qs_read]{qs2::qs_read}.}
@@ -24,16 +25,18 @@ temporary file and load it.}
 \item{timeout}{integer; time in seconds before the download times out.
 Default 300 seconds; see \link{download.file}.}
 
-\item{load_packages}{Logical. If TRUE (default), attempt to load R packages
-that correspond to the main classes of the loaded object(s).}
+\item{load_packages}{Logical. If TRUE (default), load the namespaces of the
+R packages that correspond to the main classes of the loaded object(s), so
+that their methods (e.g. \code{print()}) are available. The packages are not
+attached to the search path.}
 
-\item{unwrap_r}{Logical. If TRUE, and the loaded object is a
-\code{PackedSpatRaster} or \code{PackedSpatVector}, it will be unwrapped using
-\link[terra:unwrap]{terra::unwrap}.}
+\item{unwrap_r}{Logical. If TRUE, and the loaded object is a packed \code{terra}
+object (e.g. \code{PackedSpatRaster} or \code{PackedSpatVector}, as created by
+\code{\link[=save_as]{save_as()}}), it will be unwrapped using \link[terra:unwrap]{terra::unwrap}.}
 
 \item{...}{Additional arguments to be passed to the respective load
 functions. \link[base:load]{base::load} for \code{RData} files; \link[qs2:qs_read]{qs2::qs_read} for \code{qs2} files;
-\link[arrow:read_feather]{arrow::read_feather} for \code{feather} files; and \link[base:readRDS]{base::readRDS} for \code{rds}
+\link[arrow:read_ipc_file]{arrow::read_ipc_file} for \code{feather} files; and \link[base:readRDS]{base::readRDS} for \code{rds}
 files.}
 }
 \value{
@@ -53,17 +56,18 @@ file ahead of time. The function also supports loading \code{feather}, \code{qs2
 }
 \examples{
 
-file <- system.file("testdata", "culcita_dat.RData", package = "lme4")
+file <- tempfile(pattern = "cars_", fileext = ".RData")
+cars_data <- datasets::cars
+save(cars_data, file = file)
 
 # ---------------------------------------------------------
 # loading RData using base::load
 # ---------------------------------------------------------
 
+rm(cars_data)
 (load(file))
 
 ls()
-
-tibble::tibble(culcita_dat)
 
 # ---------------------------------------------------------
 # Loading as custom object name

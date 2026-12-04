@@ -91,21 +91,24 @@
 #'
 #' # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
 #'
+#' \dontrun{
+#' # The following examples download rasters from OSF
 #' temp_dir <- fs::path(fs::path_temp(), "sampling_efforts")
 #' fs::dir_create(temp_dir)
 #'
 #' # Occurrence count for birds at 20 km resolution
 #' efforts_birds_all <- get_sampling_effort(
-#'   group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir)
+#'   group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir
+#' )
 #'
 #' dplyr::glimpse(efforts_birds_all)
 #'
 #' efforts_birds_all_r <- terra::rast(efforts_birds_all$local_path)
 #'
 #' # Plot at log10 scale
-#' terra::classify(efforts_birds_all_r, cbind(0, NA)) %>%
-#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-#'   log10() %>%
+#' terra::classify(efforts_birds_all_r, cbind(0, NA)) |>
+#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+#'   log10() |>
 #'   plot()
 #'
 #' # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
@@ -113,14 +116,15 @@
 #' # Occurrence count for insecta at 10 km resolution in 2020
 #' efforts_insecta_2020 <- get_sampling_effort(
 #'   group = "insecta", descendants = "all",
-#'   metric = "n_obs", years = 2020, resolution = 10, out_dir = temp_dir)
+#'   metric = "n_obs", years = 2020, resolution = 10, out_dir = temp_dir
+#' )
 #'
 #' efforts_insecta_2020_r <- terra::rast(efforts_insecta_2020$local_path)
 #'
 #' # Plot at log10 scale
-#' terra::classify(efforts_insecta_2020_r, cbind(0, NA)) %>%
-#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-#'   log10() %>%
+#' terra::classify(efforts_insecta_2020_r, cbind(0, NA)) |>
+#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+#'   log10() |>
 #'   plot()
 #'
 #' # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
@@ -128,14 +132,15 @@
 #' # Species count for vascular plants at 10 km
 #' efforts_plants_2020 <- get_sampling_effort(
 #'   group = "tracheophyta", descendants = "all",
-#'   metric = "n_sp", resolution = 10, out_dir = temp_dir)
+#'   metric = "n_sp", resolution = 10, out_dir = temp_dir
+#' )
 #'
 #' efforts_plants_2020_r <- terra::rast(efforts_plants_2020$local_path)
 #'
 #' # Plot at log10 scale
-#' terra::classify(efforts_plants_2020_r, cbind(0, NA)) %>%
-#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-#'   log10() %>%
+#' terra::classify(efforts_plants_2020_r, cbind(0, NA)) |>
+#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+#'   log10() |>
 #'   plot()
 #'
 #' # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
@@ -144,7 +149,8 @@
 #' efforts_insects <- get_sampling_effort(
 #'   group = "insecta",
 #'   descendants = c("hemiptera", "hymenoptera", "lepidoptera"),
-#'   metric = "n_obs", resolution = 10, out_dir = temp_dir)
+#'   metric = "n_obs", resolution = 10, out_dir = temp_dir
+#' )
 #'
 #' efforts_insects
 #'
@@ -154,13 +160,14 @@
 #' efforts_insects_r
 #'
 #' # Plot at log10 scale
-#' terra::classify(efforts_insects_r, cbind(0, NA)) %>%
-#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-#'   stats::setNames(c("hemiptera", "hymenoptera", "lepidoptera")) %>%
-#'   log10() %>%
+#' terra::classify(efforts_insects_r, cbind(0, NA)) |>
+#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+#'   stats::setNames(c("hemiptera", "hymenoptera", "lepidoptera")) |>
+#'   log10() |>
 #'   plot()
 #'
 #' fs::dir_delete(temp_dir)
+#' }
 #' @export
 
 #' @author Ahmed El-Gabbas
@@ -170,18 +177,23 @@
 #' @export
 
 get_sampling_effort <- function(
-    group = NULL, descendants = "all", metric = NULL, years = "total",
-    resolution = NULL, out_dir = getwd(), conflicts = "skip", verbose = FALSE,
-    osf_token = NULL) {
-
+  group = NULL,
+  descendants = "all",
+  metric = NULL,
+  years = "total",
+  resolution = NULL,
+  out_dir = getwd(),
+  conflicts = "skip",
+  verbose = FALSE,
+  osf_token = NULL
+) {
   year <- descendant <- name2 <- name <- meta <- NULL
 
   # ++++++++++++++++++++++++++++++++++++++++++++++++++++++ #
   # Validate packages ----
   # ++++++++++++++++++++++++++++++++++++++++++++++++++++++ #
 
-  ecokit::check_packages(
-    c("terra", "osfr", "purrr", "fs", "dplyr", "tidyr", "stringr", "tibble"))
+  ecokit::check_packages(c("osfr", "tidyr"))
 
   # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| #
   # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| #
@@ -195,33 +207,52 @@ get_sampling_effort <- function(
   ## ------------------------------------------------------ #
 
   valid_groups <- c(
-    "all", "amphibia", "arachnida", "aves", "fungi", "insecta", "mammalia",
-    "mollusca", "reptilia", "tracheophyta")
+    "all",
+    "amphibia",
+    "arachnida",
+    "aves",
+    "fungi",
+    "insecta",
+    "mammalia",
+    "mollusca",
+    "reptilia",
+    "tracheophyta"
+  )
 
   if (is.null(group)) {
     ecokit::stop_ctx(
       paste0(
         "Group cannot be missing. Please specify one of the following: ",
-        toString(valid_groups), "."))
+        toString(valid_groups),
+        "."
+      )
+    )
   }
 
   if (length(group) != 1L) {
     ecokit::stop_ctx(
-      "Group must be a single character string.", group = group,
-      length_group = length(group))
+      "Group must be a single character string.",
+      group = group,
+      length_group = length(group)
+    )
   }
 
   if (!is.character(group)) {
     ecokit::stop_ctx(
       "Group must be a character string.",
-      group = group, class_group = class(group))
+      group = group,
+      class_group = class(group)
+    )
   }
 
   group <- stringr::str_trim(stringr::str_to_lower(group))
 
   if (!group %in% valid_groups) {
     ecokit::stop_ctx(
-      "Invalid group.", group = group, valid_groups = valid_groups)
+      "Invalid group.",
+      group = group,
+      valid_groups = valid_groups
+    )
   }
 
   ## ------------------------------------------------------ #
@@ -234,9 +265,12 @@ get_sampling_effort <- function(
     ecokit::stop_ctx(
       paste0(
         "`descendants` cannot be missing. Please specify a valid ",
-        "descendant or set to 'all' for all descendants of the chosen group."),
-      group = group, descendants = descendants,
-      valid_descendants = valid_descendants[[group]])
+        "descendant or set to 'all' for all descendants of the chosen group."
+      ),
+      group = group,
+      descendants = descendants,
+      valid_descendants = valid_descendants[[group]]
+    )
   }
 
   if (!is.character(descendants)) {
@@ -250,7 +284,10 @@ get_sampling_effort <- function(
     ecokit::stop_ctx(
       paste0(
         "Invalid descendants for the chosen group. Please choose from: ",
-        toString(valid_descendants[[group]]), "."))
+        toString(valid_descendants[[group]]),
+        "."
+      )
+    )
   }
 
   ## ------------------------------------------------------ #
@@ -261,7 +298,9 @@ get_sampling_effort <- function(
     ecokit::stop_ctx(
       paste0(
         "Metric cannot be missing. Please specify 'n_sp' for number of ",
-        "species and/or 'n_obs' for number of observations.")) #nolint
+        "species and/or 'n_obs' for number of observations." # nolint
+      )
+    ) # nolint
   }
 
   if (length(metric) > 1L) {
@@ -274,20 +313,18 @@ get_sampling_effort <- function(
     ecokit::stop_ctx(
       paste0(
         "Invalid metric. Please choose 'n_sp' for number of species or ",
-        "'n_obs' for number of observations."))
+        "'n_obs' for number of observations."
+      )
+    )
   }
 
   ## ------------------------------------------------------ #
   ## years ----
   ## ------------------------------------------------------ #
 
-
   if (group == "all") {
-
     years <- "total"
-
   } else {
-
     if (is.null(years)) {
       ecokit::stop_ctx(paste0("`years` cannot be missing for group '", group))
     }
@@ -299,8 +336,11 @@ get_sampling_effort <- function(
       ecokit::stop_ctx(
         paste0(
           "Invalid years. Please specify year(s) between 1980 and ",
-          "2025 or `total` for the overall efforts."),
-        valid_years = valid_years, years = years)
+          "2025 or `total` for the overall efforts."
+        ),
+        valid_years = valid_years,
+        years = years
+      )
     }
   }
 
@@ -314,26 +354,35 @@ get_sampling_effort <- function(
     ecokit::stop_ctx(
       paste0(
         "Resolution cannot be missing. Please specify a resolution of: ",
-        toString(valid_resolutions), " km."))
+        toString(valid_resolutions),
+        " km."
+      )
+    )
   }
 
   if (length(resolution) != 1L) {
     ecokit::stop_ctx(
-      "Resolution must be a single numeric value.", resolution = resolution)
+      "Resolution must be a single numeric value.",
+      resolution = resolution
+    )
   }
 
   if (!is.numeric(resolution)) {
     ecokit::stop_ctx(
       "Resolution must be a numeric value.",
-      class_resolution = class(resolution))
+      class_resolution = class(resolution)
+    )
   }
 
   if (!resolution %in% valid_resolutions) {
     ecokit::stop_ctx(
       paste0(
         "Resolution must be one of the following: ",
-        toString(valid_resolutions), " km."),
-      resolution = resolution)
+        toString(valid_resolutions),
+        " km."
+      ),
+      resolution = resolution
+    )
   }
 
   ## ------------------------------------------------------ #
@@ -344,20 +393,26 @@ get_sampling_effort <- function(
     ecokit::stop_ctx(
       paste0(
         "`out_dir` cannot be missing. Please specify a valid output ",
-        "directory path"))
+        "directory path"
+      )
+    )
   }
 
   if (!is.character(out_dir) || length(out_dir) != 1L) {
     ecokit::stop_ctx(
       "Output directory must be a single character string.",
-      out_dir = out_dir, class_out_dir = class(out_dir),
-      length_out_dir = length(out_dir))
+      out_dir = out_dir,
+      class_out_dir = class(out_dir),
+      length_out_dir = length(out_dir)
+    )
   }
 
   if (fs::dir_exists(out_dir)) {
     if (!fs::is_dir(out_dir)) {
       ecokit::stop_ctx(
-        "Output path exists but is not a directory.", out_dir = out_dir)
+        "Output path exists but is not a directory.",
+        out_dir = out_dir
+      )
     }
   } else {
     fs::dir_create(out_dir)
@@ -371,14 +426,18 @@ get_sampling_effort <- function(
     ecokit::stop_ctx(
       paste0(
         "`conflicts` cannot be missing.  Please choose one of the following: ",
-        "'skip' or 'overwrite'"))
+        "'skip' or 'overwrite'"
+      )
+    )
   }
 
   if (!conflicts %in% c("skip", "overwrite")) {
     ecokit::stop_ctx(
       paste0(
         "Invalid conflicts argument. Please choose one of the following: ",
-        "'skip' or 'overwrite'"))
+        "'skip' or 'overwrite'"
+      )
+    )
   }
 
   ## ------------------------------------------------------ #
@@ -396,13 +455,15 @@ get_sampling_effort <- function(
   # Retrieve sampling effort raster from OSF based on validated inputs -----
   # ++++++++++++++++++++++++++++++++++++++++++++++++++++++ #
 
-  node_lists <- osfr::osf_retrieve_node("hz4sy") %>%
-    osfr::osf_ls_nodes() %>%
+  node_lists <- osfr::osf_retrieve_node("hz4sy") |>
+    osfr::osf_ls_nodes() |>
     dplyr::mutate(name2 = stringr::str_to_lower(name))
 
   if (group == "all") {
     node_lists <- dplyr::filter(
-      node_lists, name2 == "global sampling effort rasters")
+      node_lists,
+      name2 == "global sampling effort rasters"
+    )
   } else {
     node_lists <- dplyr::filter(node_lists, stringr::str_detect(name2, group))
   }
@@ -410,33 +471,37 @@ get_sampling_effort <- function(
   if (nrow(node_lists) != 1L) {
     ecokit::stop_ctx(
       paste0(
-        "Expected exactly one OSF node for group '", group,
-        "'. Found ", nrow(node_lists), "."))
+        "Expected exactly one OSF node for group '",
+        group,
+        "'. Found ",
+        nrow(node_lists),
+        "."
+      )
+    )
   }
 
-
-  effort_data <- tibble::tibble(descendant = valid_descendants[[group]]) %>%
-    dplyr::mutate(group = group, .before = 1L) %>%
-    dplyr::filter(descendant %in% descendants) %>%
+  effort_data <- tibble::tibble(descendant = valid_descendants[[group]]) |>
+    dplyr::mutate(group = group, .before = 1L) |>
+    dplyr::filter(descendant %in% descendants) |>
     tidyr::expand_grid(
-      year = years, metric = metric, resolution = resolution) %>%
+      year = years,
+      metric = metric,
+      resolution = resolution
+    ) |>
     dplyr::mutate(
       effort_down = purrr::pmap(
         list(group, descendant, year, metric, resolution),
         function(group, descendant, year, metric, resolution) {
-
           ecokit::cat_time(
             paste0(group, ": ", descendant, "; year: ", year),
-            verbose = verbose)
+            verbose = verbose
+          )
 
           if (group == "all") {
-
             descendant_year <- paste0(metric, "_", resolution, ".tif")
-            r_file <- osfr::osf_retrieve_node(node_lists$id) %>%
+            r_file <- osfr::osf_retrieve_node(node_lists$id) |>
               osfr::osf_ls_files(type = "file", pattern = descendant_year)
-
           } else {
-
             res_metric <- paste0("res_", resolution, "_", metric)
 
             if (year == "total") {
@@ -451,33 +516,49 @@ get_sampling_effort <- function(
               descendant_year <- paste0("_", descendant, "_", year)
             }
 
-            r_file <- osfr::osf_retrieve_node(node_lists$id) %>%
+            r_file <- osfr::osf_retrieve_node(node_lists$id) |>
               osfr::osf_ls_files(
-                n_max = 15L, type = "folder", pattern = res_metric) %>%
+                n_max = 15L,
+                type = "folder",
+                pattern = res_metric
+              ) |>
               osfr::osf_ls_files(type = "file", pattern = descendant_year)
           }
 
           if (nrow(r_file) != 1L) {
             ecokit::stop_ctx(
               paste0(
-                "Expected exactly one file for metric '", metric,
-                "' and descendant-year '", descendant, " - ", year,
-                "'. Found ", nrow(r_file), " files."))
+                "Expected exactly one file for metric '",
+                metric,
+                "' and descendant-year '",
+                descendant,
+                " - ",
+                year,
+                "'. Found ",
+                nrow(r_file),
+                " files."
+              )
+            )
           }
 
           Sys.sleep(2L)
 
-          down_osf <- tryCatch({
-            r_file2 <- osfr::osf_download(
-              x = r_file, path = out_dir, conflicts = conflicts)
-            TRUE
-          },
-          warning = function(w) {
-            FALSE
-          },
-          error = function(e) {
-            FALSE
-          })
+          down_osf <- tryCatch(
+            {
+              r_file2 <- osfr::osf_download(
+                x = r_file,
+                path = out_dir,
+                conflicts = conflicts
+              )
+              TRUE
+            },
+            warning = function(w) {
+              FALSE
+            },
+            error = function(e) {
+              FALSE
+            }
+          )
 
           if (down_osf) {
             return(r_file2)
@@ -487,16 +568,38 @@ get_sampling_effort <- function(
           file_tiff <- fs::path(out_dir, r_file$name)
           down_url <- r_file$meta[[1L]]$links$download
 
-          if (!ecokit::check_tiff(file_tiff, warning = FALSE) && verbose) {
-            warning(
-              "Failed to download file using osfr. ",
-              "Attempting fallback download.\n   group: ",
-              group, "\n   descendant: ", descendant, "\n   year: ",
-              year, "\n   metric: ", metric, "\n   resolution: ", resolution,
-              "\n   URL: ", down_url, "\n",
-              call. = FALSE, immediate. = TRUE)
-            utils::download.file(
-              url = down_url, destfile = file_tiff, mode = "wb", quiet = TRUE)
+          # The fallback download always runs; `verbose` only controls the
+          # warning. Download errors are reported by the check below.
+          if (!ecokit::check_tiff(file_tiff, warning = FALSE)) {
+            if (verbose) {
+              warning(
+                "Failed to download file using osfr. ",
+                "Attempting fallback download.\n   group: ",
+                group,
+                "\n   descendant: ",
+                descendant,
+                "\n   year: ",
+                year,
+                "\n   metric: ",
+                metric,
+                "\n   resolution: ",
+                resolution,
+                "\n   URL: ",
+                down_url,
+                "\n",
+                call. = FALSE,
+                immediate. = TRUE
+              )
+            }
+            try(
+              utils::download.file(
+                url = down_url,
+                destfile = file_tiff,
+                mode = "wb",
+                quiet = TRUE
+              ),
+              silent = TRUE
+            )
           }
 
           if (!ecokit::check_tiff(file_tiff, warning = FALSE)) {
@@ -505,12 +608,19 @@ get_sampling_effort <- function(
             }
             ecokit::stop_ctx(
               "Failed to download file from OSF and fallback URL.",
-              file_tiff = file_tiff, down_url = down_url, group = group,
-              descendant = descendant, year = year, metric = metric,
-              resolution = resolution)
+              file_tiff = file_tiff,
+              down_url = down_url,
+              group = group,
+              descendant = descendant,
+              year = year,
+              metric = metric,
+              resolution = resolution
+            )
           }
           dplyr::mutate(r_file, local_path = file_tiff, .before = meta)
-        })) %>%
+        }
+      )
+    ) |>
     tidyr::unnest("effort_down")
 
   effort_data
@@ -524,66 +634,178 @@ get_sampling_effort <- function(
 #' @export
 
 get_group_descendants <- function(group = NULL) {
-
   valid_descendants <- list(
     all = "all",
-
     amphibia = c("all", "anura", "caudata", "gymnophiona"),
-
     arachnida = c(
-      "all", "amblypygi", "araneae", "holothyrida", "ixodida", "mesostigmata",
-      "opilioacarida", "opiliones", "palpigradi", "pseudoscorpiones",
-      "ricinulei", "sarcoptiformes", "schizomida", "scorpiones", "solifugae",
-      "trombidiformes", "uropygi"),
-
+      "all",
+      "amblypygi",
+      "araneae",
+      "holothyrida",
+      "ixodida",
+      "mesostigmata",
+      "opilioacarida",
+      "opiliones",
+      "palpigradi",
+      "pseudoscorpiones",
+      "ricinulei",
+      "sarcoptiformes",
+      "schizomida",
+      "scorpiones",
+      "solifugae",
+      "trombidiformes",
+      "uropygi"
+    ),
     aves = c(
-      "all", "accipitriformes", "anseriformes", "apodiformes", "apterygiformes",
-      "bucerotiformes", "caprimulgiformes", "cariamiformes", "casuariiformes",
-      "charadriiformes", "ciconiiformes", "coliiformes", "columbiformes",
-      "coraciiformes", "cuculiformes", "eurypygiformes", "falconiformes",
-      "galliformes", "gaviiformes", "gruiformes", "leptosomiformes",
-      "mesitornithiformes", "musophagiformes", "nyctibiiformes",
-      "opisthocomiformes", "otidiformes", "passeriformes", "pelecaniformes",
-      "phaethontiformes", "phoenicopteriformes", "piciformes",
-      "podicipediformes", "procellariiformes", "psittaciformes",
-      "pteroclidiformes", "rheiformes", "sphenisciformes", "steatornithiformes",
-      "strigiformes", "struthioniformes", "suliformes", "tinamiformes",
-      "trogoniformes"),
-
+      "all",
+      "accipitriformes",
+      "anseriformes",
+      "apodiformes",
+      "apterygiformes",
+      "bucerotiformes",
+      "caprimulgiformes",
+      "cariamiformes",
+      "casuariiformes",
+      "charadriiformes",
+      "ciconiiformes",
+      "coliiformes",
+      "columbiformes",
+      "coraciiformes",
+      "cuculiformes",
+      "eurypygiformes",
+      "falconiformes",
+      "galliformes",
+      "gaviiformes",
+      "gruiformes",
+      "leptosomiformes",
+      "mesitornithiformes",
+      "musophagiformes",
+      "nyctibiiformes",
+      "opisthocomiformes",
+      "otidiformes",
+      "passeriformes",
+      "pelecaniformes",
+      "phaethontiformes",
+      "phoenicopteriformes",
+      "piciformes",
+      "podicipediformes",
+      "procellariiformes",
+      "psittaciformes",
+      "pteroclidiformes",
+      "rheiformes",
+      "sphenisciformes",
+      "steatornithiformes",
+      "strigiformes",
+      "struthioniformes",
+      "suliformes",
+      "tinamiformes",
+      "trogoniformes"
+    ),
     fungi = c(
-      "all", "ascomycota", "basidiomycota", "blastocladiomycota",
-      "chytridiomycota", "entomophthoromycota", "glomeromycota", "mucoromycota",
-      "neocallimastigomycota", "sanchytriomycota", "zoopagomycota",
-      "zygomycota"),
-
+      "all",
+      "ascomycota",
+      "basidiomycota",
+      "blastocladiomycota",
+      "chytridiomycota",
+      "entomophthoromycota",
+      "glomeromycota",
+      "mucoromycota",
+      "neocallimastigomycota",
+      "sanchytriomycota",
+      "zoopagomycota",
+      "zygomycota"
+    ),
     insecta = c(
-      "all", "archaeognatha", "blattodea", "cnemidolestodea", "coleoptera",
-      "dermaptera", "diptera", "embioptera", "ephemeroptera", "grylloblattodea",
-      "hemiptera", "hymenoptera", "lepidoptera", "mantodea", "mantophasmatodea",
-      "mecoptera", "megaloptera", "neuroptera", "odonata", "orthoptera",
-      "palaeodictyoptera", "phasmida", "plecoptera", "protorthoptera",
-      "psocodea", "raphidioptera", "siphonaptera", "strepsiptera",
-      "thysanoptera", "trichoptera", "zoraptera", "zygentoma"),
-
+      "all",
+      "archaeognatha",
+      "blattodea",
+      "cnemidolestodea",
+      "coleoptera",
+      "dermaptera",
+      "diptera",
+      "embioptera",
+      "ephemeroptera",
+      "grylloblattodea",
+      "hemiptera",
+      "hymenoptera",
+      "lepidoptera",
+      "mantodea",
+      "mantophasmatodea",
+      "mecoptera",
+      "megaloptera",
+      "neuroptera",
+      "odonata",
+      "orthoptera",
+      "palaeodictyoptera",
+      "phasmida",
+      "plecoptera",
+      "protorthoptera",
+      "psocodea",
+      "raphidioptera",
+      "siphonaptera",
+      "strepsiptera",
+      "thysanoptera",
+      "trichoptera",
+      "zoraptera",
+      "zygentoma"
+    ),
     mammalia = c(
-      "all", "afrosoricida", "artiodactyla", "carnivora", "cetacea",
-      "chiroptera", "cingulata", "dasyuromorphia", "dermoptera",
-      "didelphimorphia", "diprotodontia", "erinaceomorpha", "hyracoidea",
-      "lagomorpha", "macroscelidea", "microbiotheria", "monotremata",
-      "notoryctemorphia", "paucituberculata", "peramelemorphia",
-      "perissodactyla", "pholidota", "pilosa", "primates", "proboscidea",
-      "rodentia", "scandentia", "sirenia", "soricomorpha", "tubulidentata"),
-
+      "all",
+      "afrosoricida",
+      "artiodactyla",
+      "carnivora",
+      "cetacea",
+      "chiroptera",
+      "cingulata",
+      "dasyuromorphia",
+      "dermoptera",
+      "didelphimorphia",
+      "diprotodontia",
+      "erinaceomorpha",
+      "hyracoidea",
+      "lagomorpha",
+      "macroscelidea",
+      "microbiotheria",
+      "monotremata",
+      "notoryctemorphia",
+      "paucituberculata",
+      "peramelemorphia",
+      "perissodactyla",
+      "pholidota",
+      "pilosa",
+      "primates",
+      "proboscidea",
+      "rodentia",
+      "scandentia",
+      "sirenia",
+      "soricomorpha",
+      "tubulidentata"
+    ),
     mollusca = c(
-      "all", "bivalvia", "caudofoveata", "cephalopoda", "cricoconarida",
-      "gastropoda", "monoplacophora", "polyplacophora", "rostroconchia",
-      "scaphopoda", "solenogastres"),
-
+      "all",
+      "bivalvia",
+      "caudofoveata",
+      "cephalopoda",
+      "cricoconarida",
+      "gastropoda",
+      "monoplacophora",
+      "polyplacophora",
+      "rostroconchia",
+      "scaphopoda",
+      "solenogastres"
+    ),
     reptilia = c("all", "crocodylia", "sphenodontia", "squamata", "testudines"),
-
     tracheophyta = c(
-      "all", "cycadopsida", "ginkgoopsida", "gnetopsida", "liliopsida",
-      "lycopodiopsida", "magnoliopsida", "pinopsida", "polypodiopsida")
+      "all",
+      "cycadopsida",
+      "ginkgoopsida",
+      "gnetopsida",
+      "liliopsida",
+      "lycopodiopsida",
+      "magnoliopsida",
+      "pinopsida",
+      "polypodiopsida"
+    )
   )
 
   if (group == "all") {
@@ -593,15 +815,16 @@ get_group_descendants <- function(group = NULL) {
   group <- stringr::str_trim(stringr::str_to_lower(group))
   if (!group %in% names(valid_descendants)) {
     ecokit::stop_ctx(
-      "Invalid group.", group = group, valid_groups = names(valid_descendants))
+      "Invalid group.",
+      group = group,
+      valid_groups = names(valid_descendants)
+    )
   }
   return(valid_descendants[[group]])
 }
 
 
-
 # Top / lowest observation areas -------
-
 
 #' Mask raster to show top % and bottom % of cumulative sum
 #'
@@ -626,13 +849,23 @@ get_group_descendants <- function(group = NULL) {
 #' @examples
 #' require(terra)
 #'
+#' # A small raster of counts
+#' set.seed(1)
+#' r <- terra::rast(nrows = 20, ncols = 20, vals = stats::rpois(400, 3))
+#' r_masks <- mask_cumulative_pct(rast = r, top_pct = 90)
+#' r_masks
+#' plot(r_masks)
+#'
+#' \dontrun{
+#' # The following example downloads a raster from OSF
 #' temp_dir <- fs::path(fs::path_temp(), "sampling_efforts")
 #' fs::dir_create(temp_dir)
 #'
 #' # Sampling effort raster for birds (number of observations at 20 km
 #' # resolution)
 #' efforts_birds_all <- get_sampling_effort(
-#'   group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir)
+#'   group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir
+#' )
 #' efforts_birds_all_r <- terra::rast(efforts_birds_all$local_path)
 #'
 #' result <- mask_cumulative_pct(rast = efforts_birds_all_r, top_pct = 90)
@@ -640,55 +873,66 @@ get_group_descendants <- function(group = NULL) {
 #'
 #' # Areas contributing to the top 90% of cumulative sum (log10 scale; computed
 #' # on the global scale and cropped to USA)
-#' result$top_90_percent_cumulative %>%
-#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-#'   log10() %>%
+#' result$top_90_percent_cumulative |>
+#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+#'   log10() |>
 #'   plot()
 #'
 #' # Areas contributing to the lowest 10% of cumulative sum (log10 scale;
 #' # computed on the global scale and cropped to USA)
-#' result$lowest_10_percent_cumulative %>%
-#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-#'   log10() %>%
+#' result$lowest_10_percent_cumulative |>
+#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+#'   log10() |>
 #'   plot()
 #'
 #' # Areas with zero observations (computed on the global scale and cropped to
 #' # USA)
-#' result$zero_observations %>%
-#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
+#' result$zero_observations |>
+#'   terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
 #'   plot()
 #'
 #' fs::dir_delete(temp_dir)
+#' }
 #'
 #' @export
 
 mask_cumulative_pct <- function(rast, top_pct = 90L) {
-
   # Validate input
   if (!inherits(rast, "SpatRaster")) {
     ecokit::stop_ctx(
       "`rast` must be a SpatRaster object.",
-      rast = rast, class_rasr = class(rast))
+      rast = rast,
+      class_rasr = class(rast)
+    )
   }
 
   if (!is.numeric(top_pct) || length(top_pct) != 1L) {
     ecokit::stop_ctx(
       "`top_pct` must be a single numeric value.",
-      top_pct = top_pct, class_top_pct = class(top_pct),
-      length_top_pct = length(top_pct))
+      top_pct = top_pct,
+      class_top_pct = class(top_pct),
+      length_top_pct = length(top_pct)
+    )
   }
 
   if (top_pct <= 0L || top_pct >= 100L) {
     ecokit::stop_ctx(
       "`top_pct` must be between 0 and 100 (exclusive).",
-      top_pct = top_pct)
+      top_pct = top_pct
+    )
   }
 
+  # Set terra options for memory management; the caller's options are
+  # restored on exit
+  old_terra_options <- terra::terraOptions(print = FALSE)[
+    c("memfrac", "todisk", "memmax")
+  ]
+  on.exit(do.call(terra::terraOptions, old_terra_options), add = TRUE)
   terra::terraOptions(memfrac = 0.05, todisk = TRUE, memmax = 1e5L)
 
-  rast_0 <- (rast == 0L) %>%
-    terra::classify(cbind(0L, NA)) %>%
-    terra::as.factor() %>%
+  rast_0 <- (rast == 0L) |>
+    terra::classify(cbind(0L, NA)) |>
+    terra::as.factor() |>
     stats::setNames("zero_observations")
 
   rast <- terra::classify(rast, cbind(0L, NA))
@@ -719,7 +963,9 @@ mask_cumulative_pct <- function(rast, top_pct = 90L) {
 
   # First index where cumulative sum >= threshold
   n_top <- which(cumsum_desc >= top_threshold)[1L]
-  if (is.na(n_top)) n_top <- length(cumsum_desc)  # fallback
+  if (is.na(n_top)) {
+    n_top <- length(cumsum_desc)
+  } # fallback
 
   cell_ids_top <- order_desc[seq_len(n_top)]
 
@@ -733,7 +979,9 @@ mask_cumulative_pct <- function(rast, top_pct = 90L) {
   cumsum_asc <- cumsum(vals_asc)
 
   n_bottom <- which(cumsum_asc >= bottom_threshold)[1L]
-  if (is.na(n_bottom)) n_bottom <- length(cumsum_asc)
+  if (is.na(n_bottom)) {
+    n_bottom <- length(cumsum_asc)
+  }
 
   cell_ids_bottom <- order_asc[seq_len(n_bottom)]
 
@@ -745,6 +993,6 @@ mask_cumulative_pct <- function(rast, top_pct = 90L) {
   names(rast_top) <- paste0("top_", top_pct, "_percent_cumulative")
   names(rast_bottom) <- paste0("lowest_", bottom_pct, "_percent_cumulative")
 
-  c(rast_top, rast_bottom, rast_0) %>%
+  c(rast_top, rast_bottom, rast_0) |>
     terra::toMemory()
 }

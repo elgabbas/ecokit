@@ -7,8 +7,8 @@
 detect_outliers(r, threshold = 100L, plot_outliers = TRUE)
 }
 \arguments{
-\item{r}{A \code{terra::SpatRaster}. Cells with value \code{1} are treated as
-occupied/presence cells.}
+\item{r}{A single-layer \code{terra::SpatRaster} (or \code{PackedSpatRaster}). Cells
+with value \code{1} are treated as occupied/presence cells.}
 
 \item{threshold}{Numeric. Minimum nearest-neighbour distance (in kilometers)
 required for a cell to be classified as a spatial outlier. For example:
@@ -65,11 +65,11 @@ Unlike full pairwise distance matrices, this implementation avoids
 quadratic memory growth and remains memory efficient even for large
 occupancy datasets.
 
-Distances are computed using raster coordinate units. Therefore, rasters
-should generally use a projected CRS with metric units (e.g. meters).
-
-Geographic rasters (longitude/latitude) should typically be projected
-before use:
+For geographic (longitude/latitude) rasters, distances are great-circle
+distances on a sphere with the mean Earth radius. For projected rasters,
+distances are computed in the units of the CRS and converted to kilometres
+with \code{\link[terra:linearUnits]{terra::linearUnits()}}. Rasters without a CRS are assumed to use
+metres, with a warning.
 }
 \examples{
 library(terra)
@@ -83,7 +83,7 @@ set.seed(100)
 occ <- sample(terra::ncell(r), size = 2000)
 r[occ] <- 1
 
-# Detect cells isolated by >20 km
+# Detect cells isolated by >30 km
 detect_outliers(r, threshold = 30)
 }
 \author{

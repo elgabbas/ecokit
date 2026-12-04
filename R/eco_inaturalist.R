@@ -53,9 +53,10 @@
 #'   `httr2::resp_body_json()`. Key fields include `$total_results` and
 #'   `$results` (a list of observation records).
 #'
-#' @note HTTP errors are suppressed at the `httr2` level, so the caller is
-#'   responsible for checking for empty or malformed responses. Up to 5 retries
-#'   are attempted with exponential backoff (`2^attempt` seconds).
+#' @note Up to 5 retries are attempted with exponential backoff (`2^attempt`
+#'   seconds) for transient failures. A failed request, or a response without
+#'   `total_results`, raises an error that includes the HTTP status and the
+#'   API's error message, so that no page is silently dropped.
 #'
 #' @keywords internal
 #' @noRd
@@ -79,7 +80,7 @@
     NULL
   }
 
-  httr2::request("https://api.inaturalist.org/v1/observations") %>%
+  resp <- httr2::request("https://api.inaturalist.org/v1/observations") |>
     httr2::req_url_query(
       taxon_id = taxon_id,
       swlat = bounds[1L], swlng = bounds[2L],
@@ -87,12 +88,24 @@
       quality_grade = "research", year = year,
       # month, d1, d2v --- NULL --> silently omitted
       month = month, d1 = d1, d2 = d2, per_page = per_page,
-      page = page, order = "asc", order_by = "id") %>%
-    httr2::req_retry(max_tries = 5L, backoff = ~ 2L^.x) %>%
-    # let caller handle errors
-    httr2::req_error(is_error = function(r) FALSE) %>%
-    httr2::req_perform() %>%
-    httr2::resp_body_json()
+      page = page, order = "asc", order_by = "id") |>
+    httr2::req_retry(max_tries = 5L, backoff = \(x) 2L^x) |>
+    # errors are raised below, with the API's own error message
+    httr2::req_error(is_error = \(r) FALSE) |>
+    httr2::req_perform()
+
+  body <- tryCatch(httr2::resp_body_json(resp), error = \(e) NULL)
+
+  if (httr2::resp_is_error(resp) || !is.list(body) ||
+      is.null(body$total_results)) {
+    ecokit::stop_ctx(
+      "iNaturalist API request failed",
+      status = httr2::resp_status(resp),
+      api_error = if (is.list(body)) body$error else NULL,
+      url = resp$url)
+  }
+
+  body
 }
 
 
@@ -153,13 +166,13 @@
 
   purrr::map_dfr(
     records,
-    ~ {
-      coords <- stringr::str_split(.x$location, ",", simplify = TRUE) %>%
+    function(x) {
+      coords <- stringr::str_split(x$location, ",", simplify = TRUE) |>
         as.vector()
       coords_n_decimals <- ecokit::n_decimals(coords)
-      observed_on <- lubridate::ymd(.x$observed_on) %||% lubridate::NA_Date_
+      observed_on <- lubridate::ymd(x$observed_on) %||% lubridate::NA_Date_
 
-      outlinks <- tibble::tibble(as.data.frame(.x$outlinks))
+      outlinks <- tibble::tibble(as.data.frame(x$outlinks))
       if (nrow(outlinks) > 0L) {
         outlinks_gbif <- any(tolower(outlinks$source) == "gbif")
       } else {
@@ -167,27 +180,27 @@
       }
 
       tibble::tibble(
-        id = .x$id %||% NA_integer_,
+        id = x$id %||% NA_integer_,
         observed_on = observed_on,
         day = as.integer(lubridate::day(observed_on)) %||% NA_integer_,
         month = as.integer(lubridate::month(observed_on)) %||% NA_integer_,
         year = as.integer(lubridate::year(observed_on)) %||% NA_integer_,
-        quality_grade = .x$quality_grade %||% NA_character_,
-        taxon_id = .x$taxon$id %||% NA_integer_,
-        rank = .x$taxon$rank %||% NA_character_,
-        taxon_name = .x$taxon$name %||% NA_character_,
+        quality_grade = x$quality_grade %||% NA_character_,
+        taxon_id = x$taxon$id %||% NA_integer_,
+        rank = x$taxon$rank %||% NA_character_,
+        taxon_name = x$taxon$name %||% NA_character_,
         num_identification_agreements =
-          .x$num_identification_agreements %||% NA_integer_,
+          x$num_identification_agreements %||% NA_integer_,
         latitude = as.numeric(coords[[1L]]) %||% NA_real_,
         longitude = as.numeric(coords[[2L]]) %||% NA_real_,
         latitude_n_decimals = coords_n_decimals[[1L]] %||% NA_integer_,
         longitude_n_decimals = coords_n_decimals[[2L]] %||% NA_integer_,
-        positional_accuracy = .x$positional_accuracy %||% NA_integer_,
-        coordinates_obscured = .x$obscured %||% NA,
-        geoprivacy = .x$geoprivacy %||% NA_character_,
-        place_guess = .x$place_guess %||% NA_character_,
-        user_login = .x$user$login %||% NA_character_,
-        uri = .x$uri %||% NA_character_,
+        positional_accuracy = x$positional_accuracy %||% NA_integer_,
+        coordinates_obscured = x$obscured %||% NA,
+        geoprivacy = x$geoprivacy %||% NA_character_,
+        place_guess = x$place_guess %||% NA_character_,
+        user_login = x$user$login %||% NA_character_,
+        uri = x$uri %||% NA_character_,
         in_gbif = outlinks_gbif %||% NA,
         outlinks = list(outlinks))
     }
@@ -518,6 +531,31 @@
 
 
 # =========================================================================== #
+# INTERNAL HELPER: drop repeated observations
+# =========================================================================== #
+
+#' Drop repeated iNaturalist observations
+#'
+#' @description iNaturalist's date-boundary indexing can occasionally assign the
+#'   same observation to two adjacent windows.
+#'
+#' @param data A tibble returned by the fetch helpers.
+#' @return `data` without repeated `id` values. Tibbles without an `id` column
+#'   (windows without records) are returned unchanged.
+#'
+#' @keywords internal
+#' @noRd
+#' @author Ahmed El-Gabbas
+
+.inat_distinct <- function(data) {
+  if (!"id" %in% names(data)) {
+    return(data)
+  }
+  data[!duplicated(data$id), ]
+}
+
+
+# =========================================================================== #
 # MAIN FUNCTION: get_inat_obs()
 # =========================================================================== #
 
@@ -533,16 +571,16 @@
 #' @param bounds `Numeric`. Geographic bounding box in WGS 84 decimal degrees,
 #'   specified as `c(sw_lat, sw_lng, ne_lat, ne_lng)`.
 #' @param year `Integer` (optional). Four-digit calendar year to restrict the
-#'   query. `NULL` retrieves records for all years (use with caution for
-#'   widespread taxa --- chunking by month and then week is still applied, but
-#'   run time may be very long). Default: `NULL`.
+#'   query. `NULL` retrieves records for all years in a single window, without
+#'   chunking, so it fails with an error when more than `max_results` records
+#'   match; use it only for rare taxa or small areas. Default: `NULL`.
 #' @param month `Integer` (optional). Calendar month to restrict the query.
-#'   `NULL` iterates over all 12 months automatically. Ignored when `year =
-#'   NULL`. Default: `NULL`.
+#'   `NULL` iterates over all 12 months automatically. Requires `year`.
+#'   Default: `NULL`.
 #' @param max_results `Integer`. Maximum records per API window before the next
-#'   chunking level is triggered. The iNaturalist API enforces a hard ceiling of
-#'   10,000; increasing this value beyond 10,000 has no effect on the API but
-#'   will suppress intermediate splitting. Default: `10000L`.
+#'   chunking level is triggered. The iNaturalist API returns at most 10,000
+#'   records per query, so larger values are reduced to 10,000 with a warning.
+#'   Default: `10000L`.
 #' @param verbose `Logical`. Whether to print progress messages to the console.
 #'   Default: `TRUE`.
 #'
@@ -597,6 +635,8 @@
 #'
 #' @export
 #' @examples
+#' \dontrun{
+#' # These examples query the iNaturalist API and take a few minutes.
 #' ecokit::load_packages(purrr)
 #'
 #' # European bounding box
@@ -614,9 +654,10 @@
 #' # Multi-year loop with deduplication
 #' obs_multi <- purrr::map_dfr(
 #'   .x = 2020:2023,
-#'   .f = ~ get_inat_obs(taxon_id = 67835, bounds = europe, year = .x))  %>%
+#'   .f = \(x) get_inat_obs(taxon_id = 67835, bounds = europe, year = x)) |>
 #'   dplyr::distinct(id, .keep_all = TRUE)
 #' obs_multi
+#' }
 #'
 #' @author Ahmed El-Gabbas
 
@@ -624,7 +665,7 @@ get_inat_obs <- function(
     taxon_id, bounds, year = NULL, month = NULL,
     max_results = 10000L, verbose = TRUE) {
 
-  id <- NULL
+  ecokit::check_packages(c("glue", "httr2"))
 
   # ------------------------------------------------------------------------- #
   # Input validation
@@ -697,9 +738,10 @@ get_inat_obs <- function(
     }
     if (is.null(year)) {
       ecokit::stop_ctx(
-        "`month` requires `year` to be specified. ",
-        "Provide a four-digit integer year together with `month`.",
-        month = month, year = year)
+        paste0(
+          "`month` requires `year` to be specified. ",
+          "Provide a four-digit integer year together with `month`."),
+        month = month)
     }
   }
 
@@ -712,11 +754,13 @@ get_inat_obs <- function(
       "`max_results` must be a single positive integer.",
       max_results = max_results)
   }
+  # Pages beyond the first 10,000 records are refused by the API (HTTP 403),
+  # so larger windows must be split instead
   if (max_results > 10000L) {
-    message(
-      "`max_results` is set above the iNaturalist API hard ceiling of 10,000. ",
-      "Values above 10,000 will not reduce chunking; ",
-      "the API will still cap each query at 10,000 records.")
+    warning(
+      "`max_results` cannot exceed the iNaturalist API limit of 10,000 ",
+      "records per query; it was set to 10,000.", call. = FALSE)
+    max_results <- 10000L
   }
 
   # verbose: single logical
@@ -751,6 +795,7 @@ get_inat_obs <- function(
       taxon_id = taxon_id, bounds = bounds, year = NULL,
       window_label = glue::glue("taxon_id: {taxon_id}, all years"),
       max_results = max_results, verbose = verbose)
+    result <- .inat_distinct(result)
 
     n_results <- ecokit::format_number(nrow(result), underline = TRUE)
     ecokit::cat_time(
@@ -767,6 +812,7 @@ get_inat_obs <- function(
       taxon_id = taxon_id, bounds = bounds,
       year = year, month = month,
       max_results = max_results, verbose = verbose)
+    result <- .inat_distinct(result)
 
     n_results <- ecokit::format_number(nrow(result), underline = TRUE)
     ecokit::cat_time(
@@ -805,6 +851,7 @@ get_inat_obs <- function(
       window_label = glue::glue("Year: {year}"),
       max_results = max_results,
       verbose = FALSE)  # count already printed above
+    result <- .inat_distinct(result)
 
     n_results <- ecokit::format_number(nrow(result), underline = TRUE)
     ecokit::cat_time(
@@ -830,14 +877,15 @@ get_inat_obs <- function(
 
   monthly_data <- purrr::map(
     .x = 1L:12L,
-    .f = ~ .inat_fetch_month(
-      taxon_id = taxon_id, bounds = bounds, year = year, month = .x,
-      max_results = max_results, verbose = verbose))
+    .f = function(x) {
+      .inat_fetch_month(
+        taxon_id = taxon_id, bounds = bounds, year = year, month = x,
+        max_results = max_results, verbose = verbose)
+    })
 
   # Deduplicate on observation ID --- iNaturalist's date-boundary indexing can
   # occasionally assign the same observation to two adjacent windows.
-  result <- dplyr::bind_rows(monthly_data) %>%
-    dplyr::distinct(id, .keep_all = TRUE)
+  result <- .inat_distinct(dplyr::bind_rows(monthly_data))
 
   n_results <- ecokit::format_number(nrow(result), underline = TRUE)
   ecokit::cat_time(

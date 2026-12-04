@@ -18,8 +18,10 @@
 #' @author Ahmed El-Gabbas
 #' @return Logical; returns `TRUE` if the TIFF file is not corrupted (i.e., the
 #'   file exists, can be described with a "Driver" in its metadata, has values,
-#'   and its data can be read without errors or warnings), and `FALSE`
-#'   otherwise.
+#'   and its first, middle and last rows can be read without errors or warnings
+#'   that indicate corrupted data, such as `TIFFFillStrip` or `IReadBlock`
+#'   messages), and `FALSE` otherwise. Other warnings, e.g. about unknown TIFF
+#'   tags, do not make a file invalid.
 #' @export
 #' @examples
 #' (f <- system.file("ex/elev.tif", package="terra"))
@@ -73,9 +75,9 @@ check_tiff <- function(x = NULL, warning = TRUE) {
   #   GDAL Message 1: dimension #0 (northing) is not a Latitude/Y dimension.
 
   metadata_okay <- ecokit::quietly({
-    terra::describe(x = x) %>%
-      as.character() %>%
-      stringr::str_detect("Driver") %>%
+    terra::describe(x = x) |>
+      as.character() |>
+      stringr::str_detect("Driver") |>
       any()
   },
   "is not a Latitude/Y dimension.",
@@ -107,46 +109,40 @@ check_tiff <- function(x = NULL, warning = TRUE) {
       "is not a Latitude/Y dimension.",
       "is not a Longitude/X dimension.")
 
-    rows_to_check <- c(1L, floor(terra::nrow(r) / 2L), terra::nrow(r))
+    # unique() and max() keep the row numbers valid for 1- and 2-row rasters
+    n_rows <- terra::nrow(r)
+    rows_to_check <- unique(c(1L, max(1L, floor(n_rows / 2L)), n_rows))
 
-    # Apply a function to each row in rows_to_check to test data reading
-    out_value <- purrr::map(
-      .x = rows_to_check,
-      .f = ~ {
-        # Initialize a flag to track if a warning occurs during the read
-        warned <- FALSE
-        # Attempt to read the row, capturing errors and warnings
-        success <- tryCatch(
-          expr = {
-            # Handle warnings without interrupting the read operation
-            withCallingHandlers(
-              expr = {
-                # Read one row of data from the raster using terra::values()
-                v <- terra::values(r, row = .x, nrows = 1L)
-                # Return TRUE if the read succeeds
-                TRUE
-              },
-              # Define a handler for warnings during the read
-              warning = function(w) {
-                # Set the warned flag to TRUE if a warning occurs
-                warned <- TRUE
-                # Muffle the warning to prevent console output
-                invokeRestart("muffleWarning")
-              })
+    # Warnings that signal corrupted data; other warnings (e.g. about unknown
+    # TIFF tags or NetCDF dimensions) do not make a file invalid
+    corrupt_pattern <- paste(
+      "TIFFFillStrip", "TIFFFillTile", "TIFFReadEncoded", "TIFFReadRaw",
+      "IReadBlock", "Read error", "Decod", "Corrupt", "truncat",
+      "end of file", sep = "|")
+
+    # Read one row; FALSE on an error or a corruption warning. The flag lives
+    # in an environment so that the warning handler can update it.
+    row_readable <- function(row) {
+      state <- new.env(parent = emptyenv())
+      state$corrupt <- FALSE
+      success <- tryCatch(
+        withCallingHandlers(
+          {
+            terra::values(r, row = row, nrows = 1L)
+            TRUE
           },
-          # Define a handler for errors during the read
-          error = function(e) {
-            # Return FALSE if an error occurs (read failure)
-            FALSE
-          })
-        # Return a named list with success and warned states for the row
-        list(success = success, warned = warned)
-      }) %>%
-      # Check if any row has an error (success = FALSE) or warning (warned =
-      # TRUE)
-      purrr::some(~ !.x$success || .x$warned) %>%
-      # Invert the result: TRUE if no errors/warnings, FALSE if any occur
-      magrittr::not()
+          warning = function(w) {
+            if (grepl(corrupt_pattern, conditionMessage(w),
+                      ignore.case = TRUE)) {
+              state$corrupt <- TRUE
+            }
+            invokeRestart("muffleWarning")
+          }),
+        error = \(e) FALSE)
+      success && !state$corrupt
+    }
+
+    out_value <- all(vapply(rows_to_check, row_readable, logical(1L)))
   }
 
   out_value

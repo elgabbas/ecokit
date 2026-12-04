@@ -42,9 +42,9 @@ n_unique <- function(data, arrange = TRUE) {
     ecokit::stop_ctx("The `tidyr` package is required to reshape data.")
   }
 
-  data <- data %>%
+  data <- data |>
     dplyr::summarise(
-      dplyr::across(tidyselect::everything(), dplyr::n_distinct)) %>%
+      dplyr::across(tidyselect::everything(), dplyr::n_distinct)) |>
     tidyr::pivot_longer(cols = tidyselect::everything(),
         names_to = "variable", values_to = "n_unique")
 

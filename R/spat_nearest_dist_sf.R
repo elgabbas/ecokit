@@ -37,10 +37,10 @@
 #' # Create sample sf object
 #' ecokit:::load_packages(sf, dismo, fs, dplyr, tibble, rworldmap, ggplot2)
 #'
-#' occurrence <- system.file(package = "dismo") %>%
-#'   fs::path("ex", "bradypus.csv") %>%
-#'   read.table(header = TRUE, sep = ",") %>%
-#'   tibble::tibble() %>%
+#' occurrence <- system.file(package = "dismo") |>
+#'   fs::path("ex", "bradypus.csv") |>
+#'   read.table(header = TRUE, sep = ",") |>
+#'   tibble::tibble() |>
 #'   st_as_sf(crs = 4326L, coords = c("lon", "lat"))
 #' head(occurrence)
 #'
@@ -112,31 +112,30 @@ nearest_dist_sf <- function(sf_object, resolution = 0.25, n_cores = 6L) {
   }
 
   # Rasterize input data and convert to polygons
-  data_r <- terra::rast(resolution = resolution) %>%
-    terra::rasterize(x = sf_object, y = ., field = 1L) %>%
-    terra::trim() %>%
-    terra::as.polygons(aggregate = FALSE) %>%
-    sf::st_as_sf() %>%
+  data_r <- terra::rasterize(
+    x = sf_object, y = terra::rast(resolution = resolution), field = 1L) |>
+    terra::trim() |>
+    terra::as.polygons(aggregate = FALSE) |>
+    sf::st_as_sf() |>
     # Add another geometry for centroids; nngeo::st_nn is faster for points
     dplyr::mutate(
-      geometry_centroid = sf::st_centroid(geometry), last = NULL) %>%
+      geometry_centroid = sf::st_centroid(geometry), last = NULL) |>
     # set the active geometry to `geometry_centroid`
     ecokit::set_geometry("geometry_centroid")
 
   # Calculate nearest neighbour distances
   nearest_dist <- nngeo::st_nn(
     data_r, data_r, k = 2L, progress = FALSE, parallel = n_cores,
-    returnDist = TRUE) %>%
+    returnDist = TRUE) |>
     suppressMessages()
 
   # Combine nearest distances with original data
-  result_sf <- tibble::tibble(
+  nearest_sf <- tibble::tibble(
     data_r,
-    nearest_dist = (do.call(rbind, nearest_dist$dist)[, 2L]) / 1000L) %>%
-    sf::st_as_sf() %>%
-    dplyr::select(-tidyselect::all_of("geometry_centroid")) %>%
-    sf::st_join(x = sf_object, y = ., join = sf::st_nearest_feature)
+    nearest_dist = (do.call(rbind, nearest_dist$dist)[, 2L]) / 1000L) |>
+    sf::st_as_sf() |>
+    dplyr::select(-tidyselect::all_of("geometry_centroid"))
 
-  result_sf
+  sf::st_join(x = sf_object, y = nearest_sf, join = sf::st_nearest_feature)
 
 }

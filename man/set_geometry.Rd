@@ -21,7 +21,7 @@ The modified \code{sf} object with the active geometry column set to
 \description{
 Sets the active geometry column of a simple feature (\code{sf}) object to a
 specified column, designed for use in data processing pipelines (e.g., with
-\verb{\%>\%}). Ensures spatial operations use the correct geometry column.
+\verb{|>}). Ensures spatial operations use the correct geometry column.
 }
 \note{
 The \code{geometry_column} must be an existing \code{sfc} column in \code{sf_object}.
@@ -32,7 +32,7 @@ load_packages(sf, dplyr, ggplot2)
 
 # example data with multiple geometry columns
 nc <- sf::st_read(
-  dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) \%>\%
+  dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) |>
   dplyr::select(AREA)
 # add a new geometry column
 nc$centroid <- sf::st_centroid(st_geometry(nc))

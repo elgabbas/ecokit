@@ -35,12 +35,12 @@ if (dismo::maxent(silent = TRUE)) {
   predictors <- list.files(
     path = fs::path(
       system.file(package = "dismo"), "ex"),
-    pattern = "grd", full.names = TRUE) \%>\%
+    pattern = "grd", full.names = TRUE) |>
     raster::stack()
 
   occurence <- fs::path(
-    system.file(package = "dismo"), "ex", "bradypus.csv") \%>\%
-    read.table(header = TRUE, sep = ",") \%>\%
+    system.file(package = "dismo"), "ex", "bradypus.csv") |>
+    read.table(header = TRUE, sep = ",") |>
     dplyr::select(-1)
   # fit model, biome is a categorical variable
   me <- maxent(predictors, occurence, factors='biome')

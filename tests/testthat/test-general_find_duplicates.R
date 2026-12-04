@@ -1,0 +1,13 @@
+test_that("find_duplicates works without sub-directories", {
+  skip_if_not_installed("future.apply")
+  withr::defer(future::plan("sequential"))
+  dir <- withr::local_tempdir()
+  writeLines("a", file.path(dir, "a.txt"))
+  writeLines("a", file.path(dir, "b.txt"))
+  future::plan("sequential", gc = TRUE)
+  out <- find_duplicates(dir, n_cores = 1L, verbose = FALSE)
+  expect_s3_class(future::plan(), "tweaked")
+  expect_named(out, "duplicated_files")
+  expect_identical(out$duplicated_files$n_files, 2L)
+  expect_named(find_duplicates(dir, extensions = "txt", verbose = FALSE))
+})

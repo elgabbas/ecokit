@@ -21,8 +21,8 @@
 #' substantially improve SDM realism, reduce extrapolation artefacts, and
 #' prevent inflated environmental niche estimates.
 #'
-#' @param r A `terra::SpatRaster`. Cells with value `1` are treated as
-#'   occupied/presence cells.
+#' @param r A single-layer `terra::SpatRaster` (or `PackedSpatRaster`). Cells
+#'   with value `1` are treated as occupied/presence cells.
 #' @param threshold Numeric. Minimum nearest-neighbour distance (in kilometers)
 #'   required for a cell to be classified as a spatial outlier. For example:
 #'   `threshold = 100` identifies occupied cells located more than 100 km from
@@ -53,11 +53,11 @@
 #'   quadratic memory growth and remains memory efficient even for large
 #'   occupancy datasets.
 #'
-#'   Distances are computed using raster coordinate units. Therefore, rasters
-#'   should generally use a projected CRS with metric units (e.g. meters).
-#'
-#'   Geographic rasters (longitude/latitude) should typically be projected
-#'   before use:
+#'   For geographic (longitude/latitude) rasters, distances are great-circle
+#'   distances on a sphere with the mean Earth radius. For projected rasters,
+#'   distances are computed in the units of the CRS and converted to kilometres
+#'   with [terra::linearUnits()]. Rasters without a CRS are assumed to use
+#'   metres, with a warning.
 #'
 #' @examples
 #' library(terra)
@@ -71,7 +71,7 @@
 #' occ <- sample(terra::ncell(r), size = 2000)
 #' r[occ] <- 1
 #'
-#' # Detect cells isolated by >20 km
+#' # Detect cells isolated by >30 km
 #' detect_outliers(r, threshold = 30)
 #' @export
 
@@ -83,7 +83,7 @@ detect_outliers <- function(r, threshold = 100L, plot_outliers = TRUE) {
   # Check required packages
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||
 
-  ecokit::check_packages(c("RANN", "terra", "tibble", "dplyr"))
+  ecokit::check_packages("RANN")
 
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||
   # Unwrap PackedSpatRaster if needed
@@ -100,6 +100,17 @@ detect_outliers <- function(r, threshold = 100L, plot_outliers = TRUE) {
   if (!inherits(r, "SpatRaster")) {
     ecokit::stop_ctx("`r` must be a SpatRaster", class_r = class(r))
   }
+  if (terra::nlyr(r) != 1L) {
+    ecokit::stop_ctx(
+      "`r` must have a single layer", n_layers = terra::nlyr(r))
+  }
+  ecokit::check_args(
+    args_to_check = "threshold", args_type = "numeric", allow_na = FALSE)
+  ecokit::check_args(
+    args_to_check = "plot_outliers", args_type = "logical", allow_na = FALSE)
+  if (threshold < 0L) {
+    ecokit::stop_ctx("`threshold` must not be negative", threshold = threshold)
+  }
 
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||
   # Extract occupied cells
@@ -109,7 +120,8 @@ detect_outliers <- function(r, threshold = 100L, plot_outliers = TRUE) {
   idx <- which(vals == 1L)
 
   if (length(idx) < 2L) {
-    stop("Need at least two occupied cells", call. = FALSE)
+    ecokit::stop_ctx(
+      "Need at least two occupied cells", n_occupied = length(idx))
   }
 
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||
@@ -119,7 +131,7 @@ detect_outliers <- function(r, threshold = 100L, plot_outliers = TRUE) {
   xy <- terra::xyFromCell(r, idx)
 
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||
-  # Compute nearest-neighbour distances
+  # Compute nearest-neighbour distances (km)
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||
   #
   # k = 2 because:
@@ -128,18 +140,40 @@ detect_outliers <- function(r, threshold = 100L, plot_outliers = TRUE) {
   #
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||
 
-  nn <- RANN::nn2(data = xy, query = xy, k = 2L)
-  nn <- nn$nn.dists[, 2L]
+  if (nzchar(terra::crs(r))) {
+    lonlat <- terra::is.lonlat(r)
+    unit_m <- terra::linearUnits(r)
+  } else {
+    warning(
+      "`r` has no coordinate reference system; its coordinates are assumed ",
+      "to be in metres", call. = FALSE)
+    lonlat <- FALSE
+    unit_m <- 1.0
+  }
+
+  if (lonlat) {
+    # Nearest neighbours of points on the unit sphere: the shortest chord is
+    # also the shortest great-circle distance, which is then converted to km
+    rad <- xy * pi / 180.0
+    xyz <- cbind(
+      cos(rad[, 2L]) * cos(rad[, 1L]), cos(rad[, 2L]) * sin(rad[, 1L]),
+      sin(rad[, 2L]))
+    chord <- RANN::nn2(data = xyz, query = xyz, k = 2L)$nn.dists[, 2L]
+    nn_km <- 2.0 * 6371.0088 * asin(pmin(chord / 2.0, 1.0))
+  } else {
+    nn <- RANN::nn2(data = xy, query = xy, k = 2L)$nn.dists[, 2L]
+    nn_km <- nn * unit_m / 1000.0
+  }
 
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||
   # Identify spatial outliers
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||
 
-  keep <- nn > (threshold * 1000L)
+  keep <- nn_km > threshold
 
   out <- tibble::tibble(
     cell = idx[keep], x = xy[keep, 1L], y = xy[keep, 2L],
-    dist_km = nn[keep] / 1000L) %>%
+    dist_km = nn_km[keep]) |>
     dplyr::arrange(dplyr::desc(dist_km))
 
   # ||||||||||||||||||||||||||||||||||||||||||||||||||||

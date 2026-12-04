@@ -6,7 +6,7 @@
 #'
 #' Sets the coordinate reference system (CRS) of a `SpatRaster` object using a
 #' specified CRS string, designed for use in data processing pipelines (e.g.,
-#' with `%>%`). Wraps `terra::crs<-` to assign a valid CRS, such as an EPSG
+#' with `|>`). Wraps `terra::crs<-` to assign a valid CRS, such as an EPSG
 #' code.
 #' @name set_raster_crs
 #' @param raster A `SpatRaster` or `PackedSpatRaster` object whose CRS is to be
@@ -29,10 +29,9 @@
 #'
 #' # Set CRS to EPSG:4326
 #' (r_modified <- set_raster_crs(r, "epsg:4326"))
+#'
 #' terra::crs(r_modified, describe = TRUE)$code
-
 set_raster_crs <- function(raster = NULL, crs = NULL) {
-
   # Validate raster
   if (is.null(raster)) {
     ecokit::stop_ctx("`raster` cannot be NULL", raster = raster)
@@ -42,7 +41,9 @@ set_raster_crs <- function(raster = NULL, crs = NULL) {
   }
   if (!inherits(raster, "SpatRaster")) {
     ecokit::stop_ctx(
-      "`raster` must be a `SpatRaster` object", class_raster = class(raster))
+      "`raster` must be a `SpatRaster` object",
+      class_raster = class(raster)
+    )
   }
 
   # Validate crs
@@ -51,7 +52,9 @@ set_raster_crs <- function(raster = NULL, crs = NULL) {
   }
   if (!is.character(crs) || length(crs) != 1L || !nzchar(crs)) {
     ecokit::stop_ctx(
-      "`crs` must be a single non-empty character string", crs = crs)
+      "`crs` must be a single non-empty character string",
+      crs = crs
+    )
   }
 
   # Check if crs is the same as current
@@ -69,8 +72,10 @@ set_raster_crs <- function(raster = NULL, crs = NULL) {
     error = function(e) {
       ecokit::stop_ctx(
         paste0("Invalid `crs` value: ", conditionMessage(e)),
-        crs = crs, error = e)
-    })
+        crs = crs, error = e
+      )
+    }
+  )
 
   # Set crs
   terra::crs(raster) <- crs

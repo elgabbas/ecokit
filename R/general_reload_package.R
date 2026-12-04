@@ -22,8 +22,6 @@
 
 reload_package <- function(...) {
 
-  ecokit::check_packages(c("crayon", "purrr", "rlang"))
-
   # Capture and validate package names from unquoted arguments.
   packages <- purrr::map_chr(rlang::ensyms(...), rlang::as_string)
 

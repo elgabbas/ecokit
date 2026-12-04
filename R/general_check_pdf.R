@@ -81,8 +81,6 @@ check_pdf <- function(
     identical(hdr, "%PDF-")
   }
 
-  ecokit::check_packages(packages = c("fs", "stringr"))
-
   ecokit::check_args(args_to_check = "file", args_type = "character")
   ecokit::check_args(
     args_to_check = c("render", "use_pdftools", "warning"),
@@ -132,11 +130,11 @@ check_pdf <- function(
               new = con,
               code = pdftools::pdf_render_page(pdf = file, page = 1L))
           },
-          error = function(e) NULL)
+          error = \(e) NULL)
 
         status <- is.array(rendered) && (length(rendered) > 0L)
       }
       status
     },
-    error = function(e) FALSE)
+    error = \(e) FALSE)
 }

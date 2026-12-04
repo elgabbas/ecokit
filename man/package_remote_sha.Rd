@@ -32,28 +32,29 @@ and extract their remote SHAs. CRAN or locally installed packages typically
 return \code{NA}, as they lack remote SHAs.
 }
 \examples{
-load_packages(remotes, fs)
-
-# create a temporary directory for package installation
-temp_lib <- fs::path_temp("temp_lib")
-fs::dir_create(temp_lib)
-
-# install pkgconfig from GitHub into the temporary directory
-remotes::install_github(
-  "r-lib/pkgconfig", lib = temp_lib, upgrade = "never",
-  quiet = TRUE, dependencies = FALSE)
-
-# retrieve remote SHA for pkgconfig
-package_remote_sha(pkgconfig, lib_path = temp_lib)
-
 # `stats` and non-existent packages return NA
 package_remote_sha(stats, non_existent)
 
-# clean up
-remove.packages("pkgconfig", lib = temp_lib)
-fs::dir_delete(temp_lib)
-
 \dontrun{
+  # This example installs a package from GitHub.
+  load_packages(remotes, fs)
+
+  # create a temporary directory for package installation
+  temp_lib <- fs::path_temp("temp_lib")
+  fs::dir_create(temp_lib)
+
+  # install pkgconfig from GitHub into the temporary directory
+  remotes::install_github(
+    "r-lib/pkgconfig", lib = temp_lib, upgrade = "never",
+    quiet = TRUE, dependencies = FALSE)
+
+  # retrieve remote SHA for pkgconfig
+  package_remote_sha(pkgconfig, lib_path = temp_lib)
+
+  # clean up
+  remove.packages("pkgconfig", lib = temp_lib)
+  fs::dir_delete(temp_lib)
+
   # the following will give an error
   package_remote_sha(TRUE)
   package_remote_sha(NA)

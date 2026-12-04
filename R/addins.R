@@ -22,6 +22,8 @@
 
 open_qs2 <- function() {
 
+  ecokit::check_packages("rstudioapi")
+
   file <- rstudioapi::selectFile(
     caption = "Select a file to open", filter = "qs2 files (*.qs2)")
 
@@ -31,9 +33,6 @@ open_qs2 <- function() {
 
   if (tools::file_ext(file) == "qs2") {
 
-    if (!requireNamespace("qs2", quietly = TRUE)) {
-      ecokit::stop_ctx("The 'qs2' package is required to open qs2 files.")
-    }
     ecokit::load_packages(package_list = c("ecokit", "qs2"))
 
     obj <- ecokit::load_as(file, load_packages = TRUE, unwrap_r = TRUE)

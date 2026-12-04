@@ -69,7 +69,7 @@ assign_from_options <- function(
 
   pf <- parent.frame()
 
-  arg_sym <- tryCatch(rlang::ensym(arg), error = function(e) NULL)
+  arg_sym <- tryCatch(rlang::ensym(arg), error = \(e) NULL)
   if (is.null(arg_sym)) {
     ecokit::stop_ctx(
       paste0(

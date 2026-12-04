@@ -52,15 +52,15 @@ script_location <- function() {
 
   # Attempt to extract the script path from command line arguments (e.g.,
   # Rscript)
-  this_file <- commandArgs() %>%
+  this_file <- commandArgs() |>
     # Convert to a tibble with a single column 'value'
-    tibble::enframe(name = NULL) %>%
+    tibble::enframe(name = NULL) |>
     # Split each argument at '=' into 'key' and 'value'
     tidyr::separate(
       col = .data$value, into = c("key", "value"),
-      sep = "=", fill = "right") %>%
+      sep = "=", fill = "right") |>
     # Keep only the '--file' argument
-    dplyr::filter(.data$key == "--file") %>%
+    dplyr::filter(.data$key == "--file") |>
     # Extract the value (file path)
     dplyr::pull(.data$value)
 
@@ -97,7 +97,7 @@ script_location <- function() {
         # Get path of active script in RStudio
         rstudioapi::getSourceEditorContext()$path,
         # Return NA if RStudio call fails
-        error = function(e) NA_character_)
+        error = \(e) NA_character_)
     } else {
       # No sourced files and not in RStudio: return NA (e.g., console without
       # source)

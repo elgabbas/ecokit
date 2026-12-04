@@ -30,10 +30,10 @@
 #' # Create a 5x5 grid
 #' # ---------------------------------------------
 #'
-#' grid_original <- sf::st_make_grid(
+#' grid_original <- sf::st_sf(
+#'   geometry = sf::st_make_grid(
 #'     sf::st_bbox(c(xmin = 0, ymin = 0, xmax = 10, ymax = 10), crs = 4326),
-#'     n = c(5, 5)) %>%
-#'   sf::st_sf(geometry = .)
+#'     n = c(5, 5)))
 #'
 #' # ---------------------------------------------
 #' # Add crosses to grid
@@ -93,35 +93,35 @@ add_cross_to_grid <- function(sf_object = NULL) {
       sf_object = sf_object, class_sf_object = class(sf_object))
   }
 
-  sf_object <- sf_object %>%
-    dplyr::mutate(id = dplyr::row_number()) %>%
-    dplyr::group_by(id) %>%
+  sf_object <- sf_object |>
+    dplyr::mutate(id = dplyr::row_number()) |>
+    dplyr::group_by(id) |>
     dplyr::group_map(
-      .f = ~{
-        geom <- .x$geometry
+      .f = function(x, y) {
+        geom <- x$geometry
         bbox <- sf::st_bbox(geom)
         xmid <- (bbox["xmin"] + bbox["xmax"]) / 2L
         ymid <- (bbox["ymin"] + bbox["ymax"]) / 2L
 
         horizontal <- matrix(
           c(bbox["xmin"], ymid, bbox["xmax"], ymid),
-          nrow = 2L, byrow = TRUE) %>%
+          nrow = 2L, byrow = TRUE) |>
           sf::st_linestring()
 
         vertical <- matrix(
           c(xmid, bbox["ymin"], xmid, bbox["ymax"]),
-          nrow = 2L, byrow = TRUE) %>%
+          nrow = 2L, byrow = TRUE) |>
           sf::st_linestring()
 
-        output <- list(horizontal, vertical) %>%
-          sf::st_multilinestring() %>%
-          sf::st_sfc(crs = sf::st_crs(sf_object)) %>%
-          sf::st_intersection(geom) %>%
+        output <- list(horizontal, vertical) |>
+          sf::st_multilinestring() |>
+          sf::st_sfc(crs = sf::st_crs(sf_object)) |>
+          sf::st_intersection(geom) |>
           sf::st_geometry()
 
         return(tibble::tibble(geometry = output))
-      }) %>%
-    dplyr::bind_rows() %>%
+      }) |>
+    dplyr::bind_rows() |>
     sf::st_as_sf()
 
   sf_object
@@ -152,33 +152,33 @@ add_diagonals_to_grid <- function(sf_object = NULL) {
       sf_object = sf_object, class_sf_object = class(sf_object))
   }
 
-  sf_object <- sf_object %>%
-    dplyr::mutate(id = dplyr::row_number()) %>%
-    dplyr::group_by(id) %>%
+  sf_object <- sf_object |>
+    dplyr::mutate(id = dplyr::row_number()) |>
+    dplyr::group_by(id) |>
     dplyr::group_map(
-      .f = ~{
-        geom <- .x$geometry
+      .f = function(x, y) {
+        geom <- x$geometry
         bbox <- sf::st_bbox(geom)
 
         off_diag <- matrix(
           c(bbox["xmin"], bbox["ymax"], bbox["xmax"], bbox["ymin"]),
-          nrow = 2L, byrow = TRUE) %>%
+          nrow = 2L, byrow = TRUE) |>
           sf::st_linestring()
 
         diag <- matrix(
           c(bbox["xmin"], bbox["ymin"], bbox["xmax"], bbox["ymax"]),
-          nrow = 2L, byrow = TRUE) %>%
+          nrow = 2L, byrow = TRUE) |>
           sf::st_linestring()
 
-        output <- list(off_diag, diag) %>%
-          sf::st_multilinestring() %>%
-          sf::st_sfc(crs = sf::st_crs(sf_object)) %>%
-          sf::st_intersection(geom) %>%
+        output <- list(off_diag, diag) |>
+          sf::st_multilinestring() |>
+          sf::st_sfc(crs = sf::st_crs(sf_object)) |>
+          sf::st_intersection(geom) |>
           sf::st_geometry()
 
         return(tibble::tibble(geometry = output))
-      }) %>%
-    dplyr::bind_rows() %>%
+      }) |>
+    dplyr::bind_rows() |>
     sf::st_as_sf()
 
   sf_object

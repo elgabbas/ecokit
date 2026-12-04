@@ -10,13 +10,14 @@
 #'   files (e.g., non-existent, wrong extension, or loading failure).
 #' @param n_threads Integer. Number of threads for reading `qs2` files. Must be
 #'   a positive integer. See [qs2::qs_read] for more details. If it exceeds
-#'   [parallelly::availableCores()], it is silently clamped to the number of
-#'   available cores (with a warning); see [validate_n_cores()].
+#'   [parallelly::availableCores()], it is clamped to the number of available
+#'   cores (with a warning); see [validate_n_cores()].
 #' @param all_okay Logical. If `TRUE` (default), returns a single logical output
 #'   indicating the integrity of all files; if `FALSE`, returns logical vectors
 #'   for each file.
-#' @param timeout Integer. Maximum time in seconds allowed for the file-loading
-#'   attempt (per file) before it is treated as a failure. Default `120L`.
+#' @param timeout Integer. Intended maximum time in seconds for loading a file.
+#'   Must be a positive integer. Currently validated but not enforced; kept for
+#'   backward compatibility.
 #' @return Logical: `TRUE` if all checks pass; `FALSE` otherwise.
 #' @author Ahmed El-Gabbas
 #' @details The [check_data()] function determines the file type based on its
@@ -24,14 +25,20 @@
 #'   `FALSE`. Supported file types:
 #' - **RData**: Checked with [check_rdata()], read using [load_as]
 #' - **qs2**: Checked with [check_qs()], read using [qs2::qs_read]
-#' - **rds**: Checked with [check_rds()], read using [readRDS]
+#' - **rds**: Checked with [check_rds()], read using [load_as] (i.e.
+#'   [base::readRDS])
 #' - **feather**: Checked with [check_feather()], read using
-#'   [arrow::read_feather]
+#'   [arrow::read_ipc_file]
+#'
+#'   [check_data()] treats any warning raised while loading a file as a
+#'   failure, and retries a failed load up to five times, as loading can fail
+#'   transiently on network file systems. With `warning = TRUE`, a single
+#'   warning is issued for each file that still fails.
 #'
 #'   For `feather` files specifically, a lightweight, pure-R check of the Arrow
 #'   IPC file-format magic bytes (`"ARROW1"` at the start and end of the file)
 #'   is performed first. This is fast, allocates no native memory, and filters
-#'   out most corrupted files before `arrow::read_feather` is ever called.
+#'   out most corrupted files before `arrow::read_ipc_file` is ever called.
 #' @examples
 #' require(ecokit)
 #' ecokit::load_packages(fs, arrow)
@@ -53,7 +60,9 @@
 #' # Invalid RData file (corrupted)
 #' bad_rdata <- fs::path(temp_dir, "invalid.Rdata")
 #' writeLines("not an RData file", bad_rdata)
+#'
 #' check_rdata(bad_rdata)
+#'
 #' check_rdata(bad_rdata, warning = FALSE)
 #'
 #' # |||||||||||||||||||||||||||||||||||||||
@@ -69,6 +78,7 @@
 #' bad_qs <- fs::path(temp_dir, "invalid.qs2")
 #' writeLines("not a qs2 file", bad_qs)
 #' check_qs(bad_qs, n_threads = 1L)
+#'
 #' check_qs(bad_qs, n_threads = 1L, warning = FALSE)
 #'
 #' # |||||||||||||||||||||||||||||||||||||||
@@ -84,6 +94,7 @@
 #' bad_rds <- fs::path(temp_dir, "invalid.rds")
 #' writeLines("not an rds file", bad_rds)
 #' check_rds(bad_rds)
+#'
 #' check_rds(bad_rds, warning = FALSE)
 #'
 #' # |||||||||||||||||||||||||||||||||||||||
@@ -92,13 +103,14 @@
 #'
 #' # Valid feather file
 #' feather_file <- fs::path(temp_dir, "valid.feather")
-#' arrow::write_feather(data, feather_file)
+#' arrow::write_ipc_file(x = data, sink = feather_file)
 #' check_feather(feather_file)
 #'
 #' # Invalid feather file (corrupted)
 #' bad_feather <- fs::path(temp_dir, "invalid.feather")
 #' writeLines("not a feather file", bad_feather)
 #' check_feather(bad_feather)
+#'
 #' check_feather(bad_feather, warning = FALSE)
 #'
 #' # |||||||||||||||||||||||||||||||||||||||
@@ -113,7 +125,8 @@
 #'
 #' all_files <- c(
 #'   rdata_file, bad_rdata, qs_file, bad_qs, rds_file, bad_rds,
-#'   feather_file, bad_feather)
+#'   feather_file, bad_feather
+#' )
 #'
 #' check_data(all_files)
 #'
@@ -126,7 +139,6 @@
 #' # clean up
 #' fs::file_delete(all_files)
 #' fs::dir_delete(temp_dir)
-
 ## |------------------------------------------------------------------------| #
 # check_data ----
 ## |------------------------------------------------------------------------| #
@@ -137,14 +149,16 @@
 #' @export
 
 check_data <- function(
-    file = NULL, warning = TRUE, all_okay = TRUE, n_threads = 1L,
-    timeout = 120L) {
-
+  file = NULL, warning = TRUE, all_okay = TRUE, n_threads = 1L,
+  timeout = 120L
+) {
   # Validate inputs
   ecokit::check_args(
-    args_to_check = c("warning", "all_okay"), args_type = "logical")
+    args_to_check = c("warning", "all_okay"), args_type = "logical"
+  )
   ecokit::check_args(
-    args_to_check = c("n_threads", "timeout"), args_type = "numeric")
+    args_to_check = c("n_threads", "timeout"), args_type = "numeric"
+  )
 
   if (is.null(file)) {
     ecokit::stop_ctx("`file` cannot be NULL or empty string")
@@ -158,104 +172,76 @@ check_data <- function(
 
   if (isFALSE(ecokit::is_integer(timeout))) {
     ecokit::stop_ctx(
-      "`timeout` must be a positive integer", timeout = timeout,
-      class_timeout = class(timeout))
+      "`timeout` must be a positive integer",
+      timeout = timeout,
+      class_timeout = class(timeout)
+    )
   }
 
   purrr::walk(
     .x = file,
-    .f = ~{
-      if (!is.character(.x) || length(.x) != 1L || is.na(.x) || !nzchar(.x)) {
-        ecokit::stop_ctx("`file` must be a character string", file = .x)
+    .f = function(x) {
+      if (!is.character(x) || length(x) != 1L || is.na(x) || !nzchar(x)) {
+        ecokit::stop_ctx("`file` must be a character string", file = x)
       }
-    })
+    }
+  )
 
-  # files_check <- purrr::map_lgl(
-  #   .x = file,
-  #   .f = ~{
-  #
-  #     if (isFALSE(check_file_basic(.x, warning = warning))) {
-  #       return(FALSE)
-  #     }
-  #
-  #     # Get file extension
-  #     extension <- get_file_extension(.x)
-  #
-  #     switch(
-  #       extension,
-  #       qs2 = ecokit::check_qs(
-  #         .x, n_threads = n_threads, warning = warning, timeout = timeout),
-  #       rdata = ecokit::check_rdata(.x, warning = warning, timeout = timeout),
-  #       rds = ecokit::check_rds(.x, warning = warning, timeout = timeout),
-  #       feather = ecokit::check_feather(
-  #         .x, warning = warning, timeout = timeout),
-  #       {
-  #         if (warning) {
-  #           warning("Unsupported file extension: ", extension, call. = FALSE)
-  #         }
-  #         FALSE
-  #       })
-  #   })
-
+  n_attempts <- 5L
 
   files_check <- purrr::map_lgl(
     .x = file,
-    .f = ~{
-
-      if (isFALSE(check_file_basic(.x, warning = warning))) {
+    .f = function(f) {
+      if (isFALSE(check_file_basic(f, warning = warning))) {
         return(FALSE)
       }
 
-      # Get file extension
-      extension <- get_file_extension(.x)
+      # Unsupported extensions fail at once; retrying cannot help
+      extension <- get_file_extension(f)
+      if (!extension %in% c("qs2", "rdata", "rds", "feather")) {
+        if (warning) {
+          warning("Unsupported file extension: ", extension, call. = FALSE)
+        }
+        return(FALSE)
+      }
 
-      attempt <- 1L
-
-      repeat {
-
+      # Loading can fail transiently (e.g. on network file systems), so a
+      # failed check is retried. Any warning while loading counts as a
+      # failure. The checks run silently; one warning is issued below, as a
+      # warning raised inside `tryCatch()` would only end the attempt.
+      for (attempt in seq_len(n_attempts)) {
         result <- tryCatch(
-          switch(
-            extension,
+          switch(extension,
             qs2 = ecokit::check_qs(
-              .x,
-              n_threads = n_threads,
-              warning = warning,
-              timeout = timeout),
-            rdata = ecokit::check_rdata(
-              .x,
-              warning = warning,
-              timeout = timeout),
-            rds = ecokit::check_rds(
-              .x,
-              warning = warning,
-              timeout = timeout),
+              f,
+              n_threads = n_threads, warning = FALSE, timeout = timeout
+            ),
+            rdata = ecokit::check_rdata(f, warning = FALSE, timeout = timeout),
+            rds = ecokit::check_rds(f, warning = FALSE, timeout = timeout),
             feather = ecokit::check_feather(
-              .x,
-              warning = warning,
-              timeout = timeout),
-            {
-              if (warning) {
-                warning(
-                  "Unsupported file extension: ",
-                  extension,
-                  call. = FALSE)
-              }
-              FALSE
-            }),
-          error = function(e) FALSE,
-          warning = function(w) FALSE)
+              f,
+              warning = FALSE, timeout = timeout
+            )
+          ),
+          error = \(e) FALSE,
+          warning = \(w) FALSE
+        )
 
         if (isTRUE(result)) {
           return(TRUE)
         }
-
-        if (attempt >= 5L) {
-          return(FALSE)
-        }
-
-        attempt <- attempt + 1L
       }
-    })
+
+      if (warning) {
+        warning(
+          "File failed the integrity check (", n_attempts, " attempts): ",
+          ecokit::normalize_path(f),
+          call. = FALSE
+        )
+      }
+      FALSE
+    }
+  )
 
 
   if (all_okay) {
@@ -275,14 +261,15 @@ check_data <- function(
 #' @order 2
 
 check_rdata <- function(file, warning = TRUE, timeout = 120L) {
-
   # Validate inputs
   validate_check_inputs(file = file, warning = warning)
 
   if (isFALSE(ecokit::is_integer(timeout))) {
     ecokit::stop_ctx(
-      "`timeout` must be a positive integer", timeout = timeout,
-      class_timeout = class(timeout))
+      "`timeout` must be a positive integer",
+      timeout = timeout,
+      class_timeout = class(timeout)
+    )
   }
 
   if (isFALSE(check_file_basic(file, warning = warning))) {
@@ -300,15 +287,18 @@ check_rdata <- function(file, warning = TRUE, timeout = 120L) {
   }
 
   loaded_obj <- tryCatch(
-    ecokit::load_as(file),
+    ecokit::load_as(file, load_packages = FALSE),
     error = function(e) {
       if (warning) {
         warning(
           "Failed to load RData file: \n", ecokit::normalize_path(file),
-          "\n  Reason: ", conditionMessage(e), call. = FALSE, immediate. = TRUE)
+          "\n  Reason: ", conditionMessage(e),
+          call. = FALSE, immediate. = TRUE
+        )
       }
       NULL
-    })
+    }
+  )
 
   if (is.null(loaded_obj)) {
     return(FALSE)
@@ -327,7 +317,6 @@ check_rdata <- function(file, warning = TRUE, timeout = 120L) {
 #' @order 3
 
 check_qs <- function(file, warning = TRUE, n_threads = 1L, timeout = 120L) {
-
   # Validate inputs
   validate_check_inputs(file = file, warning = warning)
 
@@ -336,8 +325,10 @@ check_qs <- function(file, warning = TRUE, n_threads = 1L, timeout = 120L) {
 
   if (isFALSE(ecokit::is_integer(timeout))) {
     ecokit::stop_ctx(
-      "`timeout` must be a positive integer", timeout = timeout,
-      class_timeout = class(timeout))
+      "`timeout` must be a positive integer",
+      timeout = timeout,
+      class_timeout = class(timeout)
+    )
   }
 
   if (isFALSE(check_file_basic(file, warning = warning))) {
@@ -354,19 +345,20 @@ check_qs <- function(file, warning = TRUE, n_threads = 1L, timeout = 120L) {
     return(FALSE)
   }
 
-  ecokit::check_packages("qs2")
-
 
   loaded_obj <- tryCatch(
-    qs2::qs_read(file),
+    qs2::qs_read(file, nthreads = n_threads),
     error = function(e) {
       if (warning) {
         warning(
           "Failed to load qs2 file: \n", ecokit::normalize_path(file),
-          "\n  Reason: ", conditionMessage(e), call. = FALSE, immediate. = TRUE)
+          "\n  Reason: ", conditionMessage(e),
+          call. = FALSE, immediate. = TRUE
+        )
       }
       NULL
-    })
+    }
+  )
 
   if (is.null(loaded_obj)) {
     return(FALSE)
@@ -385,14 +377,15 @@ check_qs <- function(file, warning = TRUE, n_threads = 1L, timeout = 120L) {
 #' @order 4
 
 check_rds <- function(file, warning = TRUE, timeout = 120L) {
-
   # Validate inputs
   validate_check_inputs(file = file, warning = warning)
 
   if (isFALSE(ecokit::is_integer(timeout))) {
     ecokit::stop_ctx(
-      "`timeout` must be a positive integer", timeout = timeout,
-      class_timeout = class(timeout))
+      "`timeout` must be a positive integer",
+      timeout = timeout,
+      class_timeout = class(timeout)
+    )
   }
 
   if (isFALSE(check_file_basic(file, warning = warning))) {
@@ -410,15 +403,18 @@ check_rds <- function(file, warning = TRUE, timeout = 120L) {
   }
 
   loaded_obj <- tryCatch(
-    ecokit::load_as(file),
+    ecokit::load_as(file, load_packages = FALSE),
     error = function(e) {
       if (warning) {
         warning(
           "Failed to load rds file: \n", ecokit::normalize_path(file),
-          "\n  Reason: ", conditionMessage(e), call. = FALSE, immediate. = TRUE)
+          "\n  Reason: ", conditionMessage(e),
+          call. = FALSE, immediate. = TRUE
+        )
       }
       NULL
-    })
+    }
+  )
 
   if (is.null(loaded_obj)) {
     return(FALSE)
@@ -438,14 +434,15 @@ check_rds <- function(file, warning = TRUE, timeout = 120L) {
 #' @author Ahmed El-Gabbas
 
 check_feather <- function(file, warning = TRUE, timeout = 120L) {
-
   # Validate inputs
   validate_check_inputs(file = file, warning = warning)
 
   if (isFALSE(ecokit::is_integer(timeout))) {
     ecokit::stop_ctx(
-      "`timeout` must be a positive integer", timeout = timeout,
-      class_timeout = class(timeout))
+      "`timeout` must be a positive integer",
+      timeout = timeout,
+      class_timeout = class(timeout)
+    )
   }
 
   if (isFALSE(check_file_basic(file, warning = warning))) {
@@ -473,7 +470,8 @@ check_feather <- function(file, warning = TRUE, timeout = 120L) {
     if (warning) {
       warning(
         "Failed to load feather file: ", ecokit::normalize_path(file),
-        call. = FALSE)
+        call. = FALSE
+      )
     }
     return(FALSE)
   }
@@ -481,15 +479,18 @@ check_feather <- function(file, warning = TRUE, timeout = 120L) {
   loaded_obj <- tryCatch(
     # default `mmap = TRUE` can cause crashes on corrupted files; safer to
     # disable memory-mapping
-    arrow::read_feather(file = file, mmap = FALSE),
+    arrow::read_ipc_file(file = file, mmap = FALSE),
     error = function(e) {
       if (warning) {
         warning(
           "Failed to load feather file: \n", ecokit::normalize_path(file),
-          "\n  Reason: ", conditionMessage(e), call. = FALSE, immediate. = TRUE)
+          "\n  Reason: ", conditionMessage(e),
+          call. = FALSE, immediate. = TRUE
+        )
       }
       NULL
-    })
+    }
+  )
 
   if (is.null(loaded_obj)) {
     return(FALSE)
@@ -516,11 +517,12 @@ check_feather <- function(file, warning = TRUE, timeout = 120L) {
 #' @noRd
 
 get_file_extension <- function(file) {
-
   if (is.null(file) || !is.character(file) ||
-      length(file) != 1L || is.na(file) || !nzchar(file)) {
+    length(file) != 1L || is.na(file) || !nzchar(file)) {
     ecokit::stop_ctx(
-      "`file` must be a non-empty character string", file = file)
+      "`file` must be a non-empty character string",
+      file = file
+    )
   }
 
   stringr::str_to_lower(
@@ -547,19 +549,20 @@ get_file_extension <- function(file) {
 #' @noRd
 
 validate_check_inputs <- function(file, warning) {
-
   if (is.null(file)) {
     ecokit::stop_ctx("`file` cannot be NULL or empty string")
   }
 
   if (!is.character(file) || length(file) != 1L ||
-      is.na(file) || !nzchar(file)) {
+    is.na(file) || !nzchar(file)) {
     ecokit::stop_ctx("`file` must be a non-empty character string", file = file)
   }
 
   if (!is.logical(warning) || length(warning) != 1L || is.na(warning)) {
     ecokit::stop_ctx(
-      "`warning` must be a single logical value", warning = warning)
+      "`warning` must be a single logical value",
+      warning = warning
+    )
   }
 
   invisible(NULL)
@@ -579,7 +582,6 @@ validate_check_inputs <- function(file, warning) {
 #' @noRd
 
 check_file_basic <- function(file, warning) {
-
   ecokit::check_args(args_to_check = "file", args_type = "character")
   ecokit::check_args(args_to_check = "warning", args_type = "logical")
 
@@ -587,7 +589,8 @@ check_file_basic <- function(file, warning) {
     if (warning) {
       warning(
         "`file` must be a non-empty character string of length 1",
-        call. = FALSE, immediate. = TRUE)
+        call. = FALSE, immediate. = TRUE
+      )
     }
     return(FALSE)
   }
@@ -596,7 +599,9 @@ check_file_basic <- function(file, warning) {
     if (warning) {
       warning(
         "File does not exist: `", ecokit::normalize_path(file),
-        "`", call. = FALSE, immediate. = TRUE)
+        "`",
+        call. = FALSE, immediate. = TRUE
+      )
     }
     return(FALSE)
   }
@@ -605,7 +610,8 @@ check_file_basic <- function(file, warning) {
     if (warning) {
       warning(
         "File is empty: ", ecokit::normalize_path(file),
-        call. = FALSE, immediate. = TRUE)
+        call. = FALSE, immediate. = TRUE
+      )
     }
     return(FALSE)
   }
@@ -632,7 +638,6 @@ check_file_basic <- function(file, warning) {
 #' @noRd
 
 check_feather_magic <- function(file) {
-
   magic <- charToRaw("ARROW1")
   size <- fs::file_info(file)$size
 

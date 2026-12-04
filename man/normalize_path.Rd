@@ -21,9 +21,12 @@ zero bytes. Ignored when \code{must_work = FALSE} or when any path refers to a
 directory rather than a file. Default: \code{FALSE}.}
 }
 \value{
-A character vector of the same length as \code{path}, containing absolute,
-tidied paths. Redundant separators, \code{.} and \code{..} components, and
-mixed-style slashes are all resolved.
+A character vector of class \code{fs_path} (see \code{\link[fs:path]{fs::path()}}) of the same
+length as \code{path}, containing absolute, tidied paths. A leading \code{~} is
+expanded as in base R (see \code{\link[fs:path_expand_r]{fs::path_expand_r()}}). Redundant separators,
+\code{.} and \code{..} components, and mixed-style slashes are all resolved. Use
+\code{\link[base:as.character]{base::as.character()}} to drop the \code{fs_path} class, e.g. before
+\code{\link[base:identical]{base::identical()}}.
 }
 \description{
 Converts one or more file paths to their absolute, tidied canonical form

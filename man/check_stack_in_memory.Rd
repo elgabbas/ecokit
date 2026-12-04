@@ -7,8 +7,10 @@
 check_stack_in_memory(stack = NULL)
 }
 \arguments{
-\item{stack}{A RasterStack object. If \code{NULL}, empty, or not a \code{RasterStack},
-the function stops with an error or prints a message for empty stacks.}
+\item{stack}{A \code{RasterStack}, \code{SpatRaster} or \code{PackedSpatRaster} object. A
+\code{PackedSpatRaster} is unwrapped first, so its layers are always in memory.
+If \code{NULL} or of another class, the function stops with an error; for an
+empty stack, it prints a message.}
 }
 \value{
 Returns \code{invisible(NULL)} and prints messages to the console
@@ -16,10 +18,10 @@ indicating whether all layers are in memory, all are read from disk, or a
 mix (specifying which layers are read from disk).
 }
 \description{
-This function checks whether the layers of a RasterStack object are stored in
-memory or read from disk.  It prints messages indicating whether all layers
-are in memory, all layers are on disk, or a mix of both. If there's a mix, it
-specifies which layers are on disk.
+This function checks whether the layers of a \code{RasterStack} or \code{SpatRaster}
+object are stored in memory or read from disk. It prints messages indicating
+whether all layers are in memory, all layers are on disk, or a mix of both.
+If there's a mix, it specifies which layers are on disk.
 }
 \examples{
 load_packages(raster)

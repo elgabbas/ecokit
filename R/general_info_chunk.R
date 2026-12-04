@@ -10,8 +10,7 @@
 #' @param message Character. The main message to be timestamped. This parameter
 #'   is mandatory and cannot be `NULL` or empty.
 #' @param cat_date Logical. Whether to include the date in the timestamp.
-#'   Default is `FALSE`, meaning only the time is printed. See
-#'   [ecokit::cat_time].
+#'   Default is `TRUE`. See [ecokit::cat_time].
 #' @param sep_lines_before,sep_lines_after Integer. Number of extra empty lines
 #'   to print before and after the separator lines. See [ecokit::cat_sep] for
 #'   more details.
@@ -56,7 +55,7 @@ info_chunk <- function(
     ecokit::stop_ctx("message cannot be NULL", message = message)
   }
 
-  if (info_lines_before > 1L) {
+  if (info_lines_before > 0L) {
     cat(strrep("\n", info_lines_before))
   }
 

@@ -37,11 +37,11 @@
 #'
 #' # Example with data frames
 #' cat_names(mtcars)
+#'
 #' cat_names(iris)
-
 cat_names <- function(
-    x, sort = FALSE, sep = "\n", na_rm = TRUE, prefix = NULL, ...) {
-
+  x, sort = FALSE, sep = "\n", na_rm = TRUE, prefix = NULL, ...
+) {
   # Input validation
   if (is.null(x)) {
     ecokit::stop_ctx("Input 'x' cannot be NULL")
@@ -80,6 +80,7 @@ cat_names <- function(
 
   # Sort names if requested
   if (sort) {
+    ecokit::check_packages("gtools")
     names_x <- gtools::mixedsort(names_x)
   }
 

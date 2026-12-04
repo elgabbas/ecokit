@@ -7,12 +7,14 @@
 scale_0_1(raster)
 }
 \arguments{
-\item{raster}{A \code{SpatRaster}, \code{RasterLayer}, \code{RasterStack}, \code{RasterBrick}
-object, or a character string specifying the path to a raster file that can
-be loaded with \code{\link[terra:rast]{terra::rast()}} (e.g., GeoTIFF, NetCDF).}
+\item{raster}{A \code{SpatRaster}, \code{PackedSpatRaster}, \code{RasterLayer},
+\code{RasterStack}, \code{RasterBrick} object, or a character string specifying the
+path to a raster file that can be loaded with \code{\link[terra:rast]{terra::rast()}} (e.g.,
+GeoTIFF, NetCDF).}
 }
 \value{
-A \code{SpatRaster} object with all values scaled between 0 and 1.
+A \code{SpatRaster} object with all values scaled between 0 and 1, with
+the layer names of the input.
 }
 \description{
 Scales the values of a \code{SpatRaster} (from the \code{terra} package), \verb{Raster*}
@@ -22,8 +24,9 @@ range between 0 and 1.
 \note{
 This function accepts a \code{SpatRaster}, \verb{Raster*} object, or a file path.
 \verb{Raster*} objects are coerced to \code{SpatRaster} using \code{\link[terra:rast]{terra::rast()}}, and
-file paths are loaded as \code{SpatRaster}. It calculates the minimum and
-maximum values and scales all values between 0 and 1.
+file paths are loaded as \code{SpatRaster}. Each layer is scaled separately,
+using its own minimum and maximum values. Layers with constant values or
+no values cannot be scaled and give an error.
 }
 \examples{
 ecokit::load_packages(terra, raster, fs, ggplot2, tidyterra)

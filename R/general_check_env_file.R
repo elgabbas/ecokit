@@ -30,42 +30,49 @@
 #' valid_env <- fs::file_temp(ext = ".env")
 #' writeLines(
 #'   c("DB_HOST=localhost", "DB_PORT=5432", "# Comment", "API_KEY='abc123'"),
-#'   valid_env)
-#' check_env_file(valid_env)  # Returns TRUE
+#'   valid_env
+#' )
+#'
+#' check_env_file(valid_env)
 #'
 #' # Invalid .env file
 #' invalid_env <- fs::file_temp(ext = ".env")
 #'
 #' writeLines(
 #'   c(
-#'    "DB_HOST=localhost", "INVALID KEY=value",
-#'    "DB_HOST=duplicate"),
-#'  invalid_env)
-#' check_env_file(invalid_env)  # Returns FALSE
+#'     "DB_HOST=localhost", "INVALID KEY=value",
+#'     "DB_HOST=duplicate"
+#'   ),
+#'   invalid_env
+#' )
+#' check_env_file(invalid_env) # Returns FALSE
 #' @author Ahmed El-Gabbas
 #' @export
 
 check_env_file <- function(env_file = ".env", warning = TRUE) {
-
   errors <- character()
 
   if (!is.character(env_file) || length(env_file) != 1L) {
     ecokit::stop_ctx(
       "env_file must be a character of length 1",
-      env_file = env_file, class_env_file = class(env_file))
+      env_file = env_file, class_env_file = class(env_file)
+    )
   }
 
   if (!is.logical(warning) || length(warning) != 1L) {
     ecokit::stop_ctx(
       "warning must be a logical of length 1",
-      env_file = env_file, class_env_file = class(env_file))
+      env_file = env_file, class_env_file = class(env_file)
+    )
   }
 
   # Check if file exists and is readable
   if (!fs::file_exists(env_file)) {
     if (warning) {
       warning(
-        stringr::str_glue("File '{env_file}' does not exist."), call. = FALSE)
+        stringr::str_glue("File '{env_file}' does not exist."),
+        call. = FALSE
+      )
     }
     return(FALSE)
   }
@@ -74,8 +81,10 @@ check_env_file <- function(env_file = ".env", warning = TRUE) {
     if (warning) {
       warning(
         stringr::str_glue(
-          "File '{env_file}' is not readable or not a regular file."),
-        call. = FALSE)
+          "File '{env_file}' is not readable or not a regular file."
+        ),
+        call. = FALSE
+      )
     }
     return(FALSE)
   }
@@ -98,16 +107,19 @@ check_env_file <- function(env_file = ".env", warning = TRUE) {
       if (warning) {
         warning(
           stringr::str_glue("Failed to read file '{env_file}': {e$message}"),
-          call. = FALSE)
+          call. = FALSE
+        )
       }
       character()
-    })
+    }
+  )
 
   if (length(lines) == 0L) {
     if (warning && length(errors) == 0L) {
       warning(
         stringr::str_glue("File '{env_file}' is empty or unreadable."),
-        call. = FALSE)
+        call. = FALSE
+      )
     }
     return(FALSE)
   }
@@ -119,7 +131,8 @@ check_env_file <- function(env_file = ".env", warning = TRUE) {
     if (warning) {
       warning(
         stringr::str_glue(
-          "File '{env_file}' contains only comments or empty lines."),
+          "File '{env_file}' contains only comments or empty lines."
+        ),
         call. = FALSE
       )
     }
@@ -129,7 +142,8 @@ check_env_file <- function(env_file = ".env", warning = TRUE) {
   # Regex for valid KEY=VALUE pairs
   var_regex <- paste0(
     "^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*=\\s*(('[^']*')|",
-    "(\"[^\"]*\")|[^#]*)\\s*(#.*)?$")
+    "(\"[^\"]*\")|[^#]*)\\s*(#.*)?$"
+  )
 
   # Check for invalid lines
   invalid_lines <- clean_lines[!stringr::str_detect(clean_lines, var_regex)]
@@ -138,15 +152,18 @@ check_env_file <- function(env_file = ".env", warning = TRUE) {
       warning(
         stringr::str_glue(
           "Invalid variable definition(s): ",
-          "{paste0(invalid_lines, collapse = '; ')}"),
-        call. = FALSE)
+          "{paste0(invalid_lines, collapse = '; ')}"
+        ),
+        call. = FALSE
+      )
     }
     errors <- c(errors, "Invalid variable(s)")
   }
 
   # Extract variable names
   var_names <- stringr::str_extract(
-    clean_lines, "^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=") %>%
+    clean_lines, "^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*="
+  ) |>
     stringr::str_remove_all("^\\s*|\\s*=$")
 
   # Check for duplicate variable names
@@ -155,8 +172,10 @@ check_env_file <- function(env_file = ".env", warning = TRUE) {
     if (warning) {
       warning(
         stringr::str_glue(
-          "Duplicate variable names: {paste0(unique(dups), collapse = ', ')}"),
-        call. = FALSE)
+          "Duplicate variable names: {paste0(unique(dups), collapse = ', ')}"
+        ),
+        call. = FALSE
+      )
     }
     errors <- c(errors, "Duplicate variables")
   }
@@ -164,14 +183,17 @@ check_env_file <- function(env_file = ".env", warning = TRUE) {
   # Check for unclosed quotes in values
   for (line in clean_lines) {
     value <- stringr::str_extract(
-      line, "=\\s*(('[^']*')|(\"[^\"]*\")|[^#]*)\\s*(#.*)?$") %>%
+      line, "=\\s*(('[^']*')|(\"[^\"]*\")|[^#]*)\\s*(#.*)?$"
+    ) |>
       stringr::str_remove("^=\\s*|\\s*(#.*)?$")
     if (stringr::str_detect(value, "^['\"][^'\"]*$")) {
       if (warning) {
         warning(
           stringr::str_glue(
-            "Unclosed quote in value for line: {line}"),
-          call. = FALSE)
+            "Unclosed quote in value for line: {line}"
+          ),
+          call. = FALSE
+        )
       }
       errors <- c(errors, "Unclosed quotes")
     }
@@ -180,15 +202,18 @@ check_env_file <- function(env_file = ".env", warning = TRUE) {
   # Check for special characters in unquoted values
   for (line in clean_lines) {
     value <- stringr::str_extract(
-      line, "=\\s*(('[^']*')|(\"[^\"]*\")|[^#]*)\\s*(#.*)?$") %>%
+      line, "=\\s*(('[^']*')|(\"[^\"]*\")|[^#]*)\\s*(#.*)?$"
+    ) |>
       stringr::str_remove("^=\\s*|\\s*(#.*)?$")
     if (!stringr::str_detect(value, "^['\"].*['\"]$") &&
-        stringr::str_detect(value, "[\\|&;<>()$`{}\\[\\]]")) {
+      stringr::str_detect(value, "[\\|&;<>()$`{}\\[\\]]")) {
       if (warning) {
         warning(
           stringr::str_glue(
-            "Unquoted special characters in value for line: {line}"),
-          call. = FALSE)
+            "Unquoted special characters in value for line: {line}"
+          ),
+          call. = FALSE
+        )
       }
       errors <- c(errors, "Special characters")
     }

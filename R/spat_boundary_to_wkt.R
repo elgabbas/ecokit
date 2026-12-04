@@ -29,7 +29,7 @@ boundary_to_wkt <- function(
 
   boundaries <- stringr::str_glue(
     "POLYGON(({left} {bottom},{right} {bottom},{right} {top},",
-    "{left} {top},{left} {bottom}))") %>%
+    "{left} {top},{left} {bottom}))") |>
     as.character()
 
   boundaries

@@ -8,14 +8,17 @@
 #' (from the `raster` package), or a raster file loaded via [terra::rast()] to a
 #' range between 0 and 1.
 #'
-#' @param raster A `SpatRaster`, `RasterLayer`, `RasterStack`, `RasterBrick`
-#'   object, or a character string specifying the path to a raster file that can
-#'   be loaded with [terra::rast()] (e.g., GeoTIFF, NetCDF).
-#' @return A `SpatRaster` object with all values scaled between 0 and 1.
+#' @param raster A `SpatRaster`, `PackedSpatRaster`, `RasterLayer`,
+#'   `RasterStack`, `RasterBrick` object, or a character string specifying the
+#'   path to a raster file that can be loaded with [terra::rast()] (e.g.,
+#'   GeoTIFF, NetCDF).
+#' @return A `SpatRaster` object with all values scaled between 0 and 1, with
+#'   the layer names of the input.
 #' @note This function accepts a `SpatRaster`, `Raster*` object, or a file path.
 #'   `Raster*` objects are coerced to `SpatRaster` using [terra::rast()], and
-#'   file paths are loaded as `SpatRaster`. It calculates the minimum and
-#'   maximum values and scales all values between 0 and 1.
+#'   file paths are loaded as `SpatRaster`. Each layer is scaled separately,
+#'   using its own minimum and maximum values. Layers with constant values or
+#'   no values cannot be scaled and give an error.
 #' @author Ahmed El-Gabbas
 #' @export
 #' @examples
@@ -95,20 +98,19 @@ scale_0_1 <- function(raster) {
     raster <- terra::rast(raster)
   }
 
-  # Calculate minimum and maximum values
+  # Minimum and maximum values of each layer
   min_value <- terra::global(raster, "min", na.rm = TRUE)$min
   max_value <- terra::global(raster, "max", na.rm = TRUE)$max
+  range_value <- max_value - min_value
 
-  # Check for valid range
-  if (max_value == min_value) {
+  # Layers with constant values or without values cannot be scaled
+  invalid <- !is.finite(range_value) | range_value == 0L
+  if (any(invalid)) {
     ecokit::stop_ctx(
-      "Raster has constant values; cannot scale to [0, 1]", raster = raster)
+      "Raster has constant values or no values; cannot scale to [0, 1]",
+      layers = names(raster)[invalid])
   }
 
-  # Scale to [0, 1]
-  scaled <- terra::app(raster, fun = function(v) {
-    (v - min_value) / (max_value - min_value)
-  })
-
-  scaled
+  # Scale each layer to [0, 1]; terra recycles the vectors over layers
+  (raster - min_value) / range_value
 }

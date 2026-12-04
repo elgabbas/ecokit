@@ -44,7 +44,7 @@ check_gbif <- function(r_environ = ".Renviron") {
 
   # Check if the accessing information already read
   missing_vars <- purrr::map_lgl(
-    .x = required_vars, .f = ~ !nzchar(Sys.getenv(.x))) %>%
+    .x = required_vars, .f = \(x) !nzchar(Sys.getenv(x))) |>
     any()
 
   # If access information already read, return NULL invisible
@@ -55,7 +55,8 @@ check_gbif <- function(r_environ = ".Renviron") {
   # If access information not read, try to read it from r_environ file
 
   # Validate input
-  if (!is.character(r_environ) || !nzchar(r_environ)) {
+  if (!is.character(r_environ) || length(r_environ) != 1L ||
+      !nzchar(r_environ)) {
     ecokit::stop_ctx(
       paste0(
         "`GBIF` credentials are not set in the environment.\n",
@@ -93,10 +94,10 @@ check_gbif <- function(r_environ = ".Renviron") {
   }
 
   missing_vars <- purrr::map_lgl(
-    .x = required_vars, .f = ~ !nzchar(Sys.getenv(.x))) %>%
+    .x = required_vars, .f = \(x) !nzchar(Sys.getenv(x))) |>
     which()
 
-  if (length(missing_vars) > 1L) {
+  if (length(missing_vars) > 0L) {
     missing_vars <- required_vars[missing_vars]
     ecokit::stop_ctx(
       paste0(

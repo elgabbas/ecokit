@@ -8,20 +8,21 @@ environment}
 assign_if_not_exist(variable, value, environment = globalenv())
 }
 \arguments{
-\item{variable}{Character; the name of the variable to be checked and
-potentially assigned a value.}
+\item{variable}{Character or bare name; the name of the variable to be
+checked and potentially assigned a value.}
 
 \item{value}{any; the value to be assigned to the variable if it does not
 already exist.}
 
 \item{environment}{environment; the environment in which to check for the
 existence of the variable and potentially assign the value. Defaults to the
-global environment.}
+global environment. Objects in its enclosing environments (e.g. functions
+in attached packages) are ignored.}
 }
 \value{
-The function explicitly returns \code{NULL}, but its primary effect is the
-side-effect of assigning a value to a variable in an environment or
-printing the current value of an existing variable.
+\code{NULL}, invisibly. The function is used for its side effect of
+assigning a value to a variable in an environment or printing the current
+value of an existing variable.
 }
 \description{
 This function checks if a given variable exists in the specified environment
@@ -34,6 +35,7 @@ existing variables unintentionally.
 load_packages(terra)
 
 exists("x")
+
 assign_if_not_exist(variable = "x", value = TRUE)
 exists("x")
 print(x)
@@ -48,7 +50,8 @@ print(y)
 # --------------------------------------------------
 
 assign_if_not_exist(
-  variable = "R", value = terra::rast(nrows = 10, ncols = 10))
+  variable = "R", value = terra::rast(nrows = 10, ncols = 10)
+)
 print(R)
 }
 \author{

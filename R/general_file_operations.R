@@ -38,12 +38,11 @@
 #'
 #' f <- system.file("ex/elev.tif", package = "terra")
 #'
-#' file_extension(f)                         # "tif"
+#' file_extension(f)
 #'
-#' file_size(f)                              # "7.8 KiB"
+#' file_size(f)
 #'
-#' file_type(f)                              # e.g., "TIFF image data ..."
-
+#' file_type(f)
 ## |------------------------------------------------------------------------| #
 # file_extension ----
 ## |------------------------------------------------------------------------| #
@@ -54,7 +53,6 @@
 #' @order 1
 
 file_extension <- function(file) {
-
   if (is.null(file)) {
     ecokit::stop_ctx("`file` cannot be NULL", file = file)
   }
@@ -77,7 +75,6 @@ file_extension <- function(file) {
 #' @order 2
 
 file_size <- function(file, ...) {
-
   if (is.null(file)) {
     ecokit::stop_ctx("`file` cannot be NULL", file = file)
   }
@@ -87,7 +84,6 @@ file_size <- function(file, ...) {
   }
 
   gdata::humanReadable(fs::file_size(file), ...)
-
 }
 
 ## |------------------------------------------------------------------------| #
@@ -100,7 +96,6 @@ file_size <- function(file, ...) {
 #' @order 3
 
 file_type <- function(file) {
-
   # Check `file` system command
   if (isFALSE(ecokit::check_system_command("file"))) {
     ecokit::stop_ctx("The system command 'file' is not available")
@@ -120,12 +115,11 @@ file_type <- function(file) {
     ecokit::stop_ctx("File does not exist", file = file)
   }
 
-  output <- paste0('file "', ecokit::normalize_path(file), '"') %>%
-    noquote() %>%
-    system(intern = TRUE) %>%
-    stringr::str_extract_all(": .+", simplify = TRUE) %>%
-    as.vector() %>%
-    stringr::str_remove("^: ")
-
-  output
+  # system2() with a quoted argument avoids building a shell command from the
+  # path; `-b` (brief) prints the description without the file name
+  system2(
+    command = "file",
+    args = c("-b", shQuote(as.character(ecokit::normalize_path(file)))),
+    stdout = TRUE
+  )
 }

@@ -195,12 +195,15 @@ find_duplicates <- function(
     return(invisible(NULL))
   }
 
-  if (n_cores == 1L) {
+  ecokit::check_packages(c("future", "future.apply", "tidyr"))
+
+  # Restore the caller's plan on exit
+  old_plan <- if (n_cores == 1L) {
     future::plan("sequential")
   } else {
     future::plan("multisession", workers = n_cores)
-    on.exit(future::plan("sequential"), add = TRUE)
   }
+  on.exit(future::plan(old_plan), add = TRUE)
 
   # Pad directory parts to uniform depth and create cumulative directory paths
   # for leveled analysis
@@ -215,33 +218,33 @@ find_duplicates <- function(
       # Get directory parts (exclude file name for files)
       dir_parts <- purrr::map2(
         .x = split_paths, .y = is_dir,
-        .f = ~ if (.y) .x else head(.x, -1L))
+        .f = \(x, y) if (y) x else utils::head(x, -1L))
       # Get file name for files, NA for directories
       file_name <- purrr::map2_chr(
         .x = split_paths, .y = is_dir,
-        .f = ~ if (.y) NA_character_ else tail(.x, 1L))
+        .f = \(x, y) if (y) NA_character_ else utils::tail(x, 1L))
       tibble::tibble(
         full_path = file_path, rel_path = rel_path,
         is_dir = is_dir, content_hash = content_hash,
         file_name = file_name, dir_parts = dir_parts)
     },
     future.globals = "path",
-    future.packages = c("tools", "tibble", "fs", "purrr", "stringr")) %>%
+    future.packages = c("tools", "tibble", "fs", "purrr", "stringr")) |>
     dplyr::bind_rows()
 
   max_depth <- max(lengths(file_list$dir_parts)) # nolint
 
-  file_list <- file_list %>%
+  file_list <- file_list |>
     dplyr::mutate(
       # Pad directory parts to max_depth, then create cumulative paths
       dir_cum = purrr::map(
         .x = dir_parts,
-        .f = ~ {
+        .f = function(x) {
           # Pad parts to max_depth
           parts <- purrr::map_chr(
             .x = seq_len(max_depth),
             .f = function(idx) {
-              if (idx <= length(.x)) .x[[idx]] else NA_character_
+              if (idx <= length(x)) x[[idx]] else NA_character_
             })
           purrr::map_chr(seq_len(max_depth), function(i) {
             if (is.na(parts[i])) return(NA_character_)
@@ -250,20 +253,22 @@ find_duplicates <- function(
             if (length(cum_parts) == 0L) return(NA_character_)
             stringr::str_c(cum_parts, collapse = "/")
           })
-        })) %>%
-    tidyr::unnest_wider(tidyselect::all_of("dir_cum"), names_sep = "_") %>%
+        })) |>
+    tidyr::unnest_wider(tidyselect::all_of("dir_cum"), names_sep = "_") |>
     dplyr::rename_with(
-      ~ stringr::str_c("dir_l", seq_along(.)),
+      \(x) stringr::str_c("dir_l", seq_along(x)),
       tidyselect::matches("^dir_cum_"))
 
   # Arrange rows by directory columns and file_name
   level_cols <- stringr::str_subset(names(file_list), "^dir_l\\d+$") # nolint
 
-  # Find duplicated directories using helper function
+  # Find duplicated directories using helper function; there are none to find
+  # without sub-directories or when files are filtered by extension
+  duplicated_dirs <- NULL
   if (length(level_cols) > 0L && isFALSE(valid_ext)) {
-    duplicated_dirs <- file_list %>%
-      dplyr::filter(is_dir) %>%
-      find_duplicated_dirs() %>%
+    duplicated_dirs <- file_list |>
+      dplyr::filter(is_dir) |>
+      find_duplicated_dirs() |>
       dplyr::mutate(
         dir = fs::path(dir), dir_abs = fs::path(path, dir), .before = 2L)
     if (nrow(duplicated_dirs) > 0L) {
@@ -279,12 +284,12 @@ find_duplicates <- function(
   }
 
   # Find duplicated files by content_hash
-  dup_files <- file_list %>%
+  dup_files <- file_list |>
     # Only keep files (not directories)
-    dplyr::filter(!is_dir) %>%
-    dplyr::select(-is_dir) %>%
-    dplyr::summarise(files = list(full_path), .by = content_hash) %>%
-    dplyr::mutate(n_files = lengths(files)) %>%
+    dplyr::filter(!is_dir) |>
+    dplyr::select(-is_dir) |>
+    dplyr::summarise(files = list(full_path), .by = content_hash) |>
+    dplyr::mutate(n_files = lengths(files)) |>
     dplyr::filter(n_files > 1L)
 
   if (nrow(dup_files) == 0L) {
@@ -295,9 +300,9 @@ find_duplicates <- function(
   dup_files <- dplyr::mutate(
     dup_files,
     file_size_mb = purrr::map_dbl(
-      .x = files, .f = ~ round(fs::file_size(.x[1L]) / (1024L * 1024L), 2L)),
+      .x = files, .f = \(x) round(fs::file_size(x[1L]) / (1024L * 1024L), 2L)),
     file_ext = purrr::map_chr(
-      .x = files, .f = ~ toString(unique(tools::file_ext(.x))))) %>%
+      .x = files, .f = \(x) toString(unique(tools::file_ext(x))))) |>
     dplyr::filter(file_size_mb >= size_threshold)
 
   if (nrow(dup_files) == 0L) {
@@ -307,19 +312,19 @@ find_duplicates <- function(
   # Prepare duplicated files output
   selected_columns <- c(
     "dup_group", "files", "file_ext", "n_files", "file_size_mb", "content_hash")
-  dup_files <- dup_files %>%
-    dplyr::arrange(dplyr::desc(file_size_mb)) %>%
+  dup_files <- dup_files |>
+    dplyr::arrange(dplyr::desc(file_size_mb)) |>
     dplyr::mutate(
       dup_group = dplyr::row_number(),
       files = purrr::map(
         .x = files,
-        .f = ~ {
-          files0 <- sort(.x)
+        .f = function(x) {
+          files0 <- sort(x)
           tibble::tibble(
-            file_abs = files0, file_rel = fs::path_rel(file_abs, start = path),
+            file_abs = files0, file_rel = fs::path_rel(files0, start = path),
             modified = fs::file_info(files0)$modification_time)
-        })) %>%
-    dplyr::select(tidyselect::all_of(selected_columns)) %>%
+        })) |>
+    dplyr::select(tidyselect::all_of(selected_columns)) |>
     dplyr::mutate(path = fs::path(path), .before = 1L)
 
   if (verbose) {
@@ -381,54 +386,54 @@ find_duplicated_dirs <- function(tbl) {
     .f = function(i) {
       col <- dir_cols[i]
       # Group files by directory at this level
-      tbl %>%
-        dplyr::filter(!is.na(.data[[col]])) %>%
-        dplyr::group_by(dir = .data[[col]], .drop = TRUE) %>%
+      tbl |>
+        dplyr::filter(!is.na(.data[[col]])) |>
+        dplyr::group_by(dir = .data[[col]], .drop = TRUE) |>
         dplyr::summarise(
           level = i, n_files = dplyr::n(),
           content_hashes = list(sort(content_hash)),
           file_rel_paths = list(rel_path),
-          .groups = "drop") %>%
+          .groups = "drop") |>
         # Exclude parent dirs with all files in a single child subdir
-        dplyr::rowwise() %>%
+        dplyr::rowwise() |>
         dplyr::mutate(
           # Remove parent dir prefix from each file path using stringr
           after_dir = stringr::str_remove(
             file_rel_paths, stringr::str_c("^", stringr::fixed(dir), "/")),
           # Get first path segment after parent dir (subdir or filename)
           first_part = purrr::map_chr(
-            .x = stringr::str_split(after_dir, "/"), .f = ~ .x[1L]),
+            .x = stringr::str_split(after_dir, "/"), .f = \(x) x[1L]),
           # Check if any file is directly inside dir (not nested)
           direct_file = any(after_dir == first_part & nzchar(after_dir)),
           # Count number of unique first parts (subdirs)
           n_unique_first = length(unique(first_part[nzchar(first_part)])),
           # Exclude if all files are in one subdir and none are direct
           only_one_child = (
-            !direct_file && n_unique_first == 1L && n_files > 0L)) %>%
-        dplyr::filter(!only_one_child) %>%
-        dplyr::ungroup() %>%
+            !direct_file && n_unique_first == 1L && n_files > 0L)) |>
+        dplyr::filter(!only_one_child) |>
+        dplyr::ungroup() |>
         # Remove intermediate columns to keep output clean
         dplyr::select(-tidyselect::all_of(selected_columns))
     })
 
   # Combine results from all levels into one tibble
   excluded_columns <- c("content_hashes", "sha_string", "level")
-  duplicated_tbl <- duplicated_list %>%
-    dplyr::bind_rows() %>%
+  duplicated_tbl <- duplicated_list |>
+    dplyr::bind_rows() |>
     # Collapse content_hash vector into a single string for group identification
     dplyr::mutate(
       sha_string = purrr::map_chr(
-        .x = content_hashes, .f = stringr::str_c, collapse = "|")) %>%
+        .x = content_hashes, .f = stringr::str_c, collapse = "|")) |>
     # Group by file count and content_hash string to find duplicates
-    dplyr::group_by(n_files, sha_string) %>%
-    dplyr::mutate(n_dup_dirs = dplyr::n()) %>%
+    dplyr::group_by(n_files, sha_string) |>
+    dplyr::mutate(n_dup_dirs = dplyr::n()) |>
     # Only keep groups with more than one duplicated directory
-    dplyr::filter(n_dup_dirs > 1L) %>%
+    dplyr::filter(n_dup_dirs > 1L) |>
     # Assign a unique duplicate group ID
-    dplyr::mutate(dup_group = dplyr::cur_group_id()) %>%
-    dplyr::ungroup() %>%
+    dplyr::mutate(dup_group = dplyr::cur_group_id()) |>
+    dplyr::ungroup() |>
     # Drop internal columns for clean output
-    dplyr::select(-tidyselect::all_of(excluded_columns)) %>%
+    dplyr::select(-tidyselect::all_of(excluded_columns)) |>
     # Sort by file count, group, path
     dplyr::arrange(dplyr::desc(n_files), dup_group, dir)
 

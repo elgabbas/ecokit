@@ -55,30 +55,30 @@ source_silent <- function(file = NULL, messages = TRUE, warnings = TRUE, ...) {
   }
 
   if (messages && warnings) {
-    file %>%
-      source(...) %>%       #nolint
+    file |>
+      source(...) |>       #nolint
       utils::capture.output(file = nullfile())
   }
 
   if (isFALSE(messages) && isFALSE(warnings)) {
-    file %>%
-      source(...) %>%    #nolint
-      utils::capture.output(file = nullfile()) %>%
-      suppressMessages() %>%
+    file |>
+      source(...) |>    #nolint
+      utils::capture.output(file = nullfile()) |>
+      suppressMessages() |>
       suppressWarnings()
   }
 
   if (messages && isFALSE(warnings)) {
-    file %>%
-      source(...) %>%    #nolint
-      utils::capture.output(file = nullfile()) %>%
+    file |>
+      source(...) |>    #nolint
+      utils::capture.output(file = nullfile()) |>
       suppressWarnings()
   }
 
   if (isFALSE(messages) && warnings) {
-    file %>%
-      source(...) %>%    #nolint
-      utils::capture.output(file = nullfile()) %>%
+    file |>
+      source(...) |>    #nolint
+      utils::capture.output(file = nullfile()) |>
       suppressMessages()
   }
 

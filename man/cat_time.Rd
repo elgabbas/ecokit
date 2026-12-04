@@ -11,7 +11,7 @@ cat_time(
   cat_bold = FALSE,
   cat_red = FALSE,
   cat_date = FALSE,
-  time_zone = "CET",
+  time_zone = getOption("ecokit.time_zone", "CET"),
   level = 0L,
   verbose = TRUE,
   ...
@@ -25,19 +25,22 @@ cat_time(
 the message. Default is 1.}
 
 \item{cat_timestamp}{logical; whether to include the time in the timestamp.
-Default is \code{TRUE}. If \code{FALSE}, only the text is printed.}
+Default is \code{TRUE}. If both \code{cat_timestamp} and \code{cat_date} are \code{FALSE}, only
+the text is printed.}
 
 \item{cat_bold}{logical; whether to print the text in bold. Default is
 \code{FALSE}.}
 
 \item{cat_red}{logical; whether to print the text in red. Default is \code{FALSE}.}
 
-\item{cat_date}{logical; whether to include the date in the timestamp. Only
-effective if \code{time} is \code{TRUE}. Default is \code{FALSE}, meaning only the time is
-printed. If \code{TRUE}, the date is printed in the format \verb{\%d/\%m/\%Y \%X}.}
+\item{cat_date}{logical; whether to include the date in the timestamp.
+Default is \code{FALSE}. If \code{TRUE}, the date is printed as \verb{\%d/\%m/\%Y}, followed
+by the time (\verb{\%X}) when \code{cat_timestamp} is also \code{TRUE}. Note that \verb{\%X} is
+locale-dependent (e.g. \code{14:05:33} or \verb{02:05:33 PM}).}
 
 \item{time_zone}{character; the time zone to use for the timestamp. Default
-is \code{CET}.}
+is the \code{ecokit.time_zone} option if set, otherwise \code{"CET"}. Use
+\code{options(ecokit.time_zone = "")} for the local time zone.}
 
 \item{level}{integer; the level at which the message will be printed. If e.g.
 \code{level = 1L}, the following string will be printed at the beginning of the
@@ -47,7 +50,8 @@ message: "  >>  ". Default is \code{0}.}
 \code{TRUE}. If \code{FALSE}, the function does nothing. This is useful to suppress
 the function output in certain contexts.}
 
-\item{...}{additional arguments passed to \code{cat}.}
+\item{...}{additional arguments passed to \code{cat}, e.g. \code{file} and \code{append}.
+The trailing newline(s) are written to the same destination as the text.}
 }
 \value{
 The function is called for its side effect of printing to the

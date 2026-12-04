@@ -116,6 +116,10 @@ coda_to_tibble <- function(
       "`posterior_type` must be one of: 'rho', 'alpha', 'omega', or 'beta'.",
       coda_object = coda_object, posterior_type = posterior_type)
   }
+  # Rho is a single column; the other parameters are reshaped with tidyr
+  if (posterior_type != "rho") {
+    ecokit::check_packages("tidyr")
+  }
 
   # # ..................................................................... ###
 
@@ -139,13 +143,13 @@ coda_to_tibble <- function(
     # guaranteed, so sort is not applied here — the final arrange() handles it.
     comb_sample <- sample.int(n = n_cols, size = n_omega)
 
-    coda_data <- purrr::map(.x = coda_object, .f = ~ .x[, comb_sample]) %>%
-      coda::as.mcmc.list() %>%
-      as.matrix(iter = TRUE, chain = TRUE) %>%
-      tibble::as_tibble() %>%
-      dplyr::rename(chain = CHAIN, iter = ITER) %>%
-      dplyr::mutate(chain = factor(chain), iter = as.integer(iter)) %>%
-      dplyr::arrange(chain, iter) %>%
+    coda_data <- purrr::map(.x = coda_object, .f = \(x) x[, comb_sample]) |>
+      coda::as.mcmc.list() |>
+      as.matrix(iter = TRUE, chain = TRUE) |>
+      tibble::as_tibble() |>
+      dplyr::rename(chain = CHAIN, iter = ITER) |>
+      dplyr::mutate(chain = factor(chain), iter = as.integer(iter)) |>
+      dplyr::arrange(chain, iter) |>
       tidyr::pivot_longer(
         cols = -c(chain, iter),
         names_to = "species_combs",
@@ -155,10 +159,10 @@ coda_to_tibble <- function(
 
     # For rho/alpha/beta: convert the full coda object to a wide matrix,
     # then rename the CHAIN/ITER bookkeeping columns to lowercase.
-    coda_data <- as.matrix(coda_object, iter = TRUE, chain = TRUE) %>%
-      tibble::as_tibble() %>%
-      dplyr::rename(chain = CHAIN, iter = ITER) %>%
-      dplyr::mutate(chain = factor(chain), iter = as.integer(iter)) %>%
+    coda_data <- as.matrix(coda_object, iter = TRUE, chain = TRUE) |>
+      tibble::as_tibble() |>
+      dplyr::rename(chain = CHAIN, iter = ITER) |>
+      dplyr::mutate(chain = factor(chain), iter = as.integer(iter)) |>
       dplyr::arrange(chain, iter)
   }
 
@@ -192,27 +196,27 @@ coda_to_tibble <- function(
 
     # Parse unique Alpha dimnames once, then join back to avoid repeated
     # string operations on the full (potentially large) long tibble.
-    coda_data <- dplyr::distinct(coda_data, Alpha) %>%
+    coda_data <- dplyr::distinct(coda_data, Alpha) |>
       dplyr::mutate(
         Alpha2 = purrr::map(
           .x = Alpha,
-          .f = ~ {
+          .f = function(x) {
             # Split on "[", remove the trailing "]", yielding
             # c("<alpha_num>", "<factor>") as character strings.
-            stringr::str_split(.x, "\\[", simplify = TRUE) %>%
-              as.character() %>%
+            stringr::str_split(x, "\\[", simplify = TRUE) |>
+              as.character() |>
               stringr::str_remove("\\]")
-          })) %>%
-      tidyr::unnest_wider("Alpha2", names_sep = "_") %>%
-      purrr::set_names(c("Alpha", "alpha_num", "factor")) %>%
-      dplyr::right_join(coda_data, by = "Alpha") %>%
+          })) |>
+      tidyr::unnest_wider("Alpha2", names_sep = "_") |>
+      purrr::set_names(c("Alpha", "alpha_num", "factor")) |>
+      dplyr::right_join(coda_data, by = "Alpha") |>
       dplyr::mutate(
         Alpha = factor(Alpha),
         alpha_num = factor(alpha_num),
-        factor = factor(factor)) %>%
+        factor = factor(factor)) |>
       dplyr::select(
         Alpha, alpha_num, factor, chain, iter, value,
-        dplyr::everything()) %>%
+        dplyr::everything()) |>
       dplyr::arrange(Alpha, chain, iter)
   }
 
@@ -232,38 +236,38 @@ coda_to_tibble <- function(
       names_to = "var_sp", values_to = "value")
 
     # Parse unique var_sp labels once, then join back.
-    var_species <- dplyr::distinct(coda_data, var_sp) %>%
+    var_species <- dplyr::distinct(coda_data, var_sp) |>
       dplyr::mutate(
         species = purrr::map(
           .x = var_sp,
-          .f = ~ {
-            .x %>%
+          .f = function(x) {
+            x |>
               # Strip the B[...] wrapper and stats::poly() boilerplate.
               stringr::str_remove_all(
-                "B\\[|B\\[|\\(|\\)|\\]|stats::poly") %>%
+                "B\\[|B\\[|\\(|\\)|\\]|stats::poly") |>
               stringr::str_replace_all(
-                ", degree = 2, raw = TRUE", "_") %>%
-              stringr::str_split(",", simplify = TRUE) %>%
-              as.data.frame() %>%
-              tibble::as_tibble() %>%
-              stats::setNames(c("variable", "sp_id")) %>%
-              dplyr::mutate_all(stringr::str_trim) %>%
+                ", degree = 2, raw = TRUE", "_") |>
+              stringr::str_split(",", simplify = TRUE) |>
+              as.data.frame() |>
+              tibble::as_tibble() |>
+              stats::setNames(c("variable", "sp_id")) |>
+              dplyr::mutate_all(stringr::str_trim) |>
               dplyr::mutate(
                 variable = purrr::map_chr(
                   .x = variable,
                   .f = function(v) {
                     # Rename polynomial suffix _1 -> _l (linear),
                     # _2 -> _q (quadratic).
-                    v %>%
-                      stringr::str_replace_all("_1$", "_l") %>%
+                    v |>
+                      stringr::str_replace_all("_1$", "_l") |>
                       stringr::str_replace_all("_2$", "_q")
                   }))
-          })) %>%
+          })) |>
       tidyr::unnest_wider("species")
 
-    coda_data <- var_species %>%
-      dplyr::right_join(coda_data, by = "var_sp") %>%
-      tidyr::nest(data = -c(variable, sp_id, var_sp)) %>%
+    coda_data <- var_species |>
+      dplyr::right_join(coda_data, by = "var_sp") |>
+      tidyr::nest(data = -c(variable, sp_id, var_sp)) |>
       dplyr::arrange(variable, sp_id)
   }
 
@@ -277,23 +281,23 @@ coda_to_tibble <- function(
   if (posterior_type == "omega") {
 
     coda_data <- tibble::tibble(
-      species_combs = unique(coda_data$species_combs)) %>%
+      species_combs = unique(coda_data$species_combs)) |>
       dplyr::mutate(
         sp_names = purrr::map(
           .x = species_combs,
-          .f = ~ {
+          .f = function(x) {
             # Remove "Omega1[" and "]", then split on comma or space to
             # extract the two species IDs. str_subset keeps only tokens
             # starting with "sp_" (the Hmsc species-label convention).
-            stringr::str_remove_all(.x, "Omega1\\[|\\]") %>%
-              stringr::str_split(",| ", simplify = TRUE) %>%
-              as.character() %>%
-              stringr::str_subset("^sp_") %>%
+            stringr::str_remove_all(x, "Omega1\\[|\\]") |>
+              stringr::str_split(",| ", simplify = TRUE) |>
+              as.character() |>
+              stringr::str_subset("^sp_") |>
               purrr::set_names(c("sp1", "sp2"))
-          })) %>%
-      tidyr::unnest_wider("sp_names") %>%
-      dplyr::right_join(coda_data, by = "species_combs") %>%
-      tidyr::nest(data = -c(species_combs, sp1, sp2)) %>%
+          })) |>
+      tidyr::unnest_wider("sp_names") |>
+      dplyr::right_join(coda_data, by = "species_combs") |>
+      tidyr::nest(data = -c(species_combs, sp1, sp2)) |>
       dplyr::arrange(species_combs)
   }
 
@@ -313,8 +317,9 @@ coda_to_tibble <- function(
 #'
 #' Performs a case-insensitive lookup of a requested HMSC posterior parameter
 #' name against the names in `obj`. Returns the exact name as stored in the coda
-#' object (e.g. `"AlphaInd"` when HMSC >= 3.4-0 is used, or `"Alpha"` for older
-#' versions) so callers do not need to hard-code version-specific names.
+#' object (e.g. `"alpha"` or `"Alpha"`, depending on the Hmsc version) so
+#' callers do not need to hard-code version-specific names. Names must match
+#' fully; partial matches are not returned.
 #'
 #' @param obj A named list (typically a HMSC coda object produced by
 #'   [Hmsc::convertToCodaObject()]). Cannot be `NULL` or empty.
@@ -350,9 +355,9 @@ coda_match_param <- function(obj = NULL, param = NULL, warning = TRUE) {
   names_coda <- names(obj)
   names_coda_lower <- stringr::str_to_lower(names_coda)
 
-  # which() may return a zero-length integer vector when there is no match.
-  # Subscripting with [[1]] would then error; use [1] which returns NA safely.
-  matched_idx <- which(names_coda_lower == param)[1L]
+  # which() returns a zero-length vector when there is no match; take the first
+  # match only after checking, as `[1L]` would turn "no match" into NA
+  matched_idx <- which(names_coda_lower == param)
 
   if (length(matched_idx) == 0L) {
     if (warning) {
@@ -364,5 +369,5 @@ coda_match_param <- function(obj = NULL, param = NULL, warning = TRUE) {
     return(NA_character_)
   }
 
-  names_coda[matched_idx]
+  names_coda[matched_idx[1L]]
 }

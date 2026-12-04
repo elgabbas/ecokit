@@ -96,9 +96,9 @@
 #'
 #' predictors <- list.files(
 #'   path = paste(system.file(package = "dismo"), "/ex", sep = ""),
-#'   pattern = "grd", full.names = TRUE) %>%
-#'   terra::rast() %>%
-#'   as.data.frame(xy = FALSE) %>%
+#'   pattern = "grd", full.names = TRUE) |>
+#'   terra::rast() |>
+#'   as.data.frame(xy = FALSE) |>
 #'   tibble::tibble()
 #' head(predictors)
 #'
@@ -124,11 +124,17 @@ binned_heatmap <- function(
 
   plot_x <- plot_y <- x_bin <- y_bin <- NULL
 
-  # Set terra options for memory management
+  ecokit::check_packages(c("ggplot2", "scales", "tidyterra"))
+
+  # Set terra options for memory management; the caller's options are
+  # restored on exit
+  old_terra_options <- terra::terraOptions(print = FALSE)[
+    c("memfrac", "todisk", "memmax")]
+  on.exit(do.call(terra::terraOptions, old_terra_options), add = TRUE)
   terra::terraOptions(memfrac = 0.05, todisk = TRUE, memmax = 1e5L)
 
   # Filter out NA values in x and y
-  data <- data %>%
+  data <- data |>
     dplyr::filter(!is.na(.data[[x]]), !is.na(.data[[y]]))
 
   # Check for positive values if log transformation is requested
@@ -144,7 +150,7 @@ binned_heatmap <- function(
   y_range_orig <- range(data[[y]], na.rm = TRUE)
 
   # Transform variables for plotting (log10 if specified)
-  data <- data %>%
+  data <- data |>
     dplyr::mutate(
       plot_x = if (log_x) log10(.data[[x]]) else .data[[x]],
       plot_y = if (log_y) log10(.data[[y]]) else .data[[y]])
@@ -160,9 +166,9 @@ binned_heatmap <- function(
   data <- dplyr::mutate(
     data,
     x_bin = (plot_x - min_x) / (max_x - min_x),
-    y_bin = (plot_y - min_y) / (max_y - min_y)) %>%
-    dplyr::count(!!x, !!y, plot_x, plot_y, x_bin, y_bin) %>%
-    sf::st_as_sf(coords = c("x_bin", "y_bin")) %>%
+    y_bin = (plot_y - min_y) / (max_y - min_y)) |>
+    dplyr::count(!!x, !!y, plot_x, plot_y, x_bin, y_bin) |>
+    sf::st_as_sf(coords = c("x_bin", "y_bin")) |>
     terra::vect()
 
   invisible(gc())
@@ -181,24 +187,24 @@ binned_heatmap <- function(
 
   # Compute breaks on original scale
   x_breaks_orig <- if (log_x) {
-    scales::trans_breaks("log10", function(z) 10L^z, n = n_breaks)(x_range_orig)
+    scales::trans_breaks("log10", \(z) 10L^z, n = n_breaks)(x_range_orig)
   } else {
     scales::pretty_breaks(n = n_breaks)(x_range_orig)
   }
   y_breaks_orig <- if (log_y) {
-    scales::trans_breaks("log10", function(z) 10L^z, n = n_breaks)(y_range_orig)
+    scales::trans_breaks("log10", \(z) 10L^z, n = n_breaks)(y_range_orig)
   } else {
     scales::pretty_breaks(n = n_breaks)(y_range_orig)
   }
 
   # Filter breaks to be within original data range
   x_breaks_orig <- x_breaks_orig[
-    x_breaks_orig >= x_range_orig[1L] & x_breaks_orig <= x_range_orig[2L]] %>%
-    unique() %>%
+    x_breaks_orig >= x_range_orig[1L] & x_breaks_orig <= x_range_orig[2L]] |>
+    unique() |>
     sort()
   y_breaks_orig <- y_breaks_orig[
-    y_breaks_orig >= y_range_orig[1L] & y_breaks_orig <= y_range_orig[2L]] %>%
-    unique() %>%
+    y_breaks_orig >= y_range_orig[1L] & y_breaks_orig <= y_range_orig[2L]] |>
+    unique() |>
     sort()
 
   # Compute corresponding breaks on transformed (plot) scale
@@ -215,15 +221,15 @@ binned_heatmap <- function(
     length(y_breaks_scaled) == length(y_breaks_orig))
 
   # Extract frequency values (discarding NAs)
-  freq_vals <- terra::values(rast_freq) %>%
-    as.numeric() %>%
+  freq_vals <- terra::values(rast_freq) |>
+    as.numeric() |>
     purrr::discard(is.na)
 
   # Define fill scale based on log_fill
   fill_scale <- if (log_fill) {
     ggplot2::scale_fill_viridis_c(
       option = "plasma", trans = "log10",
-      breaks = scales::trans_breaks("log10", function(z) 10L^z, n = n_breaks)(
+      breaks = scales::trans_breaks("log10", \(z) 10L^z, n = n_breaks)(
         range(freq_vals)),
       labels = scales::comma_format(),
       na.value = "transparent", name = "Frequency\n(log scale)",
@@ -234,8 +240,8 @@ binned_heatmap <- function(
         title.position = "top")
     )
   } else {
-    fill_pretty <- scales::pretty_breaks(n = n_breaks)(range(freq_vals)) %>%
-      unique() %>%
+    fill_pretty <- scales::pretty_breaks(n = n_breaks)(range(freq_vals)) |>
+      unique() |>
       sort()
     ggplot2::scale_fill_viridis_c(
       option = "plasma", breaks = fill_pretty,

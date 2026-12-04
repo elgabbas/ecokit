@@ -29,7 +29,7 @@
 check_system_command <- function(commands, warning = TRUE) {
 
   # Check the availability of each command in the list
-  command_okay <- purrr::map_lgl(.x = commands, .f = ~ nzchar(Sys.which(.x)))
+  command_okay <- purrr::map_lgl(.x = commands, .f = \(x) nzchar(Sys.which(x)))
 
   # Identify missing tools
   missing_tools <- commands[!command_okay]

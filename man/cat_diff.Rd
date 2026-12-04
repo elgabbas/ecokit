@@ -33,7 +33,7 @@ Defaults to "Completed in ".}
 message: "  >>  ". Default is \code{0}.}
 
 \item{cat_timestamp}{logical; whether to include the time in the timestamp.
-Default is \code{TRUE}. If \code{FALSE}, only the text is printed.}
+Default is \code{FALSE}. See \code{\link[=cat_time]{cat_time()}}.}
 
 \item{verbose}{logical; whether to print output to console. Default is
 \code{TRUE}. If \code{FALSE}, the function does nothing. This is useful to suppress

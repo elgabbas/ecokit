@@ -6,6 +6,7 @@
     "words": [
         "abbrev",
         "alphanum",
+        "AUTOCOMPACT",
         "backquoted",
         "backticked",
         "bbox",

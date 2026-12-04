@@ -8,7 +8,7 @@ stop_ctx(
   message,
   ...,
   class = NULL,
-  call = NULL,
+  call = rlang::caller_env(),
   parent = NULL,
   include_backtrace = FALSE,
   cat_timestamp = FALSE,
@@ -21,15 +21,18 @@ stop_ctx(
 \item{...}{Named R objects to include as metadata. These can be of various
 types, such as vectors, lists, data frames, tibbles, SpatRaster,
 RasterLayer, RasterStack, RasterBrick, sf objects, regression models (e.g.,
-lm, glm), ggplot objects, S4 objects, and more. Unnamed arguments will
-cause an error due to \code{.named = TRUE} in \code{\link[rlang:enquos]{rlang::enquos()}}. \code{NULL} values
-are displayed as "NULL".}
+lm, glm), ggplot objects, S4 objects, and more. Unnamed arguments are
+labelled with their expression. \code{NULL} values are displayed as "NULL".
+Metadata are also stored as fields of the condition object, except names
+reserved by \code{\link[rlang:abort]{rlang::abort()}} (e.g. \code{body}, \code{footer}, \code{trace}).}
 
 \item{class}{Character or \code{NULL.} Subclass(es) for the error condition.
 Defaults to \code{NULL}. See \link[rlang:abort]{rlang::abort} for more details.}
 
-\item{call}{Call or \code{NULL}. The call causing the error. Defaults to the
-caller's expression.  See \link[rlang:abort]{rlang::abort} for more details.}
+\item{call}{Environment, call or \code{NULL}. The call reported in the error
+header. Defaults to \code{\link[rlang:caller_env]{rlang::caller_env()}}, so the error names the function
+that called \code{stop_ctx()}. Use \code{NULL} to omit it. See \link[rlang:abort]{rlang::abort} for
+more details.}
 
 \item{parent}{Condition or \code{NULL}. Parent error for nesting. Defaults to
 \code{NULL}. See \link[rlang:abort]{rlang::abort} for more details.}
@@ -37,11 +40,11 @@ caller's expression.  See \link[rlang:abort]{rlang::abort} for more details.}
 \item{include_backtrace}{Logical. If \code{TRUE}, includes a compact backtrace.
 Default: \code{FALSE}.}
 
-\item{cat_timestamp}{Logical. If \code{TRUE}, prepends a timestamp (HH:MM:SS).
-Default: \code{TRUE}.}
+\item{cat_timestamp}{Logical. If \code{TRUE}, appends the time to the message
+(see \code{\link[=cat_time]{cat_time()}}). Default: \code{FALSE}.}
 
-\item{cat_date}{Logical. If \code{TRUE}, prepends the date (YYYY-MM-DD). Default:
-\code{FALSE}.}
+\item{cat_date}{Logical. If \code{TRUE}, appends the date (\code{dd/mm/YYYY}) to the
+message (see \code{\link[=cat_time]{cat_time()}}). Default: \code{FALSE}.}
 }
 \value{
 Does not return; throws an error via \code{\link[rlang:abort]{rlang::abort()}}.
@@ -68,8 +71,8 @@ class, and its value:
 \item \strong{Class}: The class of the object, with multiple classes
 concatenated using \code{+} (e.g., \verb{<tbl_df + tbl + data.frame>}).
 \item \strong{Value}: The formatted output of the object, using methods
-like \code{\link[=print]{print()}}, \code{\link[=summary]{summary()}}, \code{\link[dplyr:glimpse]{dplyr::glimpse()}}, or \code{\link[=str]{str()}}, depending
-on the object type.
+like \code{\link[base:print]{base::print()}}, \code{\link[base:summary]{base::summary()}}, \code{\link[dplyr:glimpse]{dplyr::glimpse()}}, or
+\code{\link[utils:str]{utils::str()}}, depending on the object type.
 }
 For example:
 \preformatted{
@@ -150,13 +153,6 @@ f1 <- function(z) f2()
 
 # Output includes: "Calling Function: f1" before metadata
 try(f1())
-
-# -------------------------------------------------------------------
-
-\dontrun{
-  # Unnamed arguments will cause an error
-  stop_ctx("A", "X")
-}
 }
 \author{
 Ahmed El-Gabbas

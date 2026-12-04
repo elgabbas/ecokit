@@ -22,17 +22,18 @@ get_inat_obs(
 specified as \code{c(sw_lat, sw_lng, ne_lat, ne_lng)}.}
 
 \item{year}{\code{Integer} (optional). Four-digit calendar year to restrict the
-query. \code{NULL} retrieves records for all years (use with caution for
-widespread taxa --- chunking by month and then week is still applied, but
-run time may be very long). Default: \code{NULL}.}
+query. \code{NULL} retrieves records for all years in a single window, without
+chunking, so it fails with an error when more than \code{max_results} records
+match; use it only for rare taxa or small areas. Default: \code{NULL}.}
 
 \item{month}{\code{Integer} (optional). Calendar month to restrict the query.
-\code{NULL} iterates over all 12 months automatically. Ignored when \code{year = NULL}. Default: \code{NULL}.}
+\code{NULL} iterates over all 12 months automatically. Requires \code{year}.
+Default: \code{NULL}.}
 
 \item{max_results}{\code{Integer}. Maximum records per API window before the next
-chunking level is triggered. The iNaturalist API enforces a hard ceiling of
-10,000; increasing this value beyond 10,000 has no effect on the API but
-will suppress intermediate splitting. Default: \code{10000L}.}
+chunking level is triggered. The iNaturalist API returns at most 10,000
+records per query, so larger values are reduced to 10,000 with a warning.
+Default: \code{10000L}.}
 
 \item{verbose}{\code{Logical}. Whether to print progress messages to the console.
 Default: \code{TRUE}.}
@@ -97,6 +98,8 @@ silently truncating when the record ceiling cannot be resolved.
 }
 }
 \examples{
+\dontrun{
+# These examples query the iNaturalist API and take a few minutes.
 ecokit::load_packages(purrr)
 
 # European bounding box
@@ -114,9 +117,10 @@ obs_2023
 # Multi-year loop with deduplication
 obs_multi <- purrr::map_dfr(
   .x = 2020:2023,
-  .f = ~ get_inat_obs(taxon_id = 67835, bounds = europe, year = .x))  \%>\%
+  .f = \(x) get_inat_obs(taxon_id = 67835, bounds = europe, year = x)) |>
   dplyr::distinct(id, .keep_all = TRUE)
 obs_multi
+}
 
 }
 \author{

@@ -11,7 +11,9 @@ save_session(out_directory = getwd(), exclude_objects = NULL, prefix = "S")
 saved. Defaults to the current working directory \code{\link[base:getwd]{base::getwd()}}.}
 
 \item{exclude_objects}{Character vector. Names of objects to exclude from
-saving. Defaults to \code{NULL}.}
+saving. Defaults to \code{NULL}. Objects named \code{Grid_10_sf_s},
+\code{Grid_10_Raster}, \code{Bound_sf_Eur_s} and \code{Bound_sf_Eur} are always
+excluded.}
 
 \item{prefix}{Character. Prefix for the saved file name. Defaults to \code{"S"}.}
 }
@@ -24,6 +26,11 @@ descending order.
 Saves all objects (except functions and specified exclusions) from the global
 environment as a named list in an \code{.RData} file. Returns a summary of the
 saved objects' sizes in memory.
+}
+\details{
+\code{terra} objects (\code{SpatRaster}, \code{SpatVector}, \code{SpatRasterDataset},
+\code{SpatRasterCollection} and \code{SpatExtent}) are packed with \code{\link[terra:wrap]{terra::wrap()}}
+before saving, so that they can be restored with \code{\link[terra:unwrap]{terra::unwrap()}}.
 }
 \examples{
 load_packages(fs, purrr)
@@ -55,8 +62,8 @@ str(saved_objects, 1)
 
 setdiff(
   ls(.GlobalEnv),
-  c(result$object, "saved_file", "result", "saved_objects", "temp_dir")) \%>\%
-  purrr::map(~ stats::setNames(class(get(.x, envir = .GlobalEnv)), .x)) \%>\%
+  c(result$object, "saved_file", "result", "saved_objects", "temp_dir")) |>
+  purrr::map(\(x) stats::setNames(class(get(x, envir = .GlobalEnv)), x)) |>
   unlist()
 
 # Clean up

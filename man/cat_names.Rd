@@ -46,6 +46,7 @@ cat_names(vec_na, na_rm = TRUE, sort = TRUE)
 
 # Example with data frames
 cat_names(mtcars)
+
 cat_names(iris)
 }
 \author{

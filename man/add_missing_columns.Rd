@@ -14,7 +14,11 @@ parameter cannot be \code{NULL}.}
 defaults to \code{NA_character_}, but can be changed to any scalar value as
 required.}
 
-\item{...}{Column names as character strings.}
+\item{...}{Column names, as character strings or bare names. A bare name is
+replaced by the values of a character vector of the same name if one
+exists in the calling environment (searched up to the global
+environment, never in packages); otherwise the name itself is used. Other
+expressions must evaluate to character vectors.}
 }
 \value{
 a data frame with the missing columns added, if any were missing.
@@ -28,16 +32,16 @@ with a specified value.
 load_packages(dplyr, tibble)
 
 # example data
-(mtcars2 <- dplyr::select(mtcars, seq_len(3)) \%>\%
-  head() \%>\%
+(mtcars2 <- dplyr::select(mtcars, seq_len(3)) |>
+  head() |>
   tibble::as_tibble())
 
-mtcars2 \%>\%
- add_missing_columns(fill_value = NA_character_, A, B, C) \%>\%
+mtcars2 |>
+ add_missing_columns(fill_value = NA_character_, A, B, C) |>
  add_missing_columns(fill_value = as.integer(10), D)
 
 AddCols <- c("Add1", "Add2")
-mtcars2 \%>\%
+mtcars2 |>
  add_missing_columns(fill_value = NA_real_, AddCols)
 }
 \author{

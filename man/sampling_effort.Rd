@@ -118,21 +118,24 @@ get_group_descendants("insecta")
 
 # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
 
+\dontrun{
+# The following examples download rasters from OSF
 temp_dir <- fs::path(fs::path_temp(), "sampling_efforts")
 fs::dir_create(temp_dir)
 
 # Occurrence count for birds at 20 km resolution
 efforts_birds_all <- get_sampling_effort(
-  group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir)
+  group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir
+)
 
 dplyr::glimpse(efforts_birds_all)
 
 efforts_birds_all_r <- terra::rast(efforts_birds_all$local_path)
 
 # Plot at log10 scale
-terra::classify(efforts_birds_all_r, cbind(0, NA)) \%>\%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) \%>\%
-  log10() \%>\%
+terra::classify(efforts_birds_all_r, cbind(0, NA)) |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
 
 # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
@@ -140,14 +143,15 @@ terra::classify(efforts_birds_all_r, cbind(0, NA)) \%>\%
 # Occurrence count for insecta at 10 km resolution in 2020
 efforts_insecta_2020 <- get_sampling_effort(
   group = "insecta", descendants = "all",
-  metric = "n_obs", years = 2020, resolution = 10, out_dir = temp_dir)
+  metric = "n_obs", years = 2020, resolution = 10, out_dir = temp_dir
+)
 
 efforts_insecta_2020_r <- terra::rast(efforts_insecta_2020$local_path)
 
 # Plot at log10 scale
-terra::classify(efforts_insecta_2020_r, cbind(0, NA)) \%>\%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) \%>\%
-  log10() \%>\%
+terra::classify(efforts_insecta_2020_r, cbind(0, NA)) |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
 
 # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
@@ -155,14 +159,15 @@ terra::classify(efforts_insecta_2020_r, cbind(0, NA)) \%>\%
 # Species count for vascular plants at 10 km
 efforts_plants_2020 <- get_sampling_effort(
   group = "tracheophyta", descendants = "all",
-  metric = "n_sp", resolution = 10, out_dir = temp_dir)
+  metric = "n_sp", resolution = 10, out_dir = temp_dir
+)
 
 efforts_plants_2020_r <- terra::rast(efforts_plants_2020$local_path)
 
 # Plot at log10 scale
-terra::classify(efforts_plants_2020_r, cbind(0, NA)) \%>\%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) \%>\%
-  log10() \%>\%
+terra::classify(efforts_plants_2020_r, cbind(0, NA)) |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
 
 # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
@@ -171,7 +176,8 @@ terra::classify(efforts_plants_2020_r, cbind(0, NA)) \%>\%
 efforts_insects <- get_sampling_effort(
   group = "insecta",
   descendants = c("hemiptera", "hymenoptera", "lepidoptera"),
-  metric = "n_obs", resolution = 10, out_dir = temp_dir)
+  metric = "n_obs", resolution = 10, out_dir = temp_dir
+)
 
 efforts_insects
 
@@ -181,13 +187,14 @@ efforts_insects_r <- terra::rast(efforts_insects$local_path)
 efforts_insects_r
 
 # Plot at log10 scale
-terra::classify(efforts_insects_r, cbind(0, NA)) \%>\%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) \%>\%
-  stats::setNames(c("hemiptera", "hymenoptera", "lepidoptera")) \%>\%
-  log10() \%>\%
+terra::classify(efforts_insects_r, cbind(0, NA)) |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  stats::setNames(c("hemiptera", "hymenoptera", "lepidoptera")) |>
+  log10() |>
   plot()
 
 fs::dir_delete(temp_dir)
+}
 }
 \references{
 El-Gabbas, A. (2026). A Global, Taxon-Stratified, High-Resolution

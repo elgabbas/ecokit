@@ -283,6 +283,8 @@ render_html <- function(
 
   # Validation -----------
 
+  ecokit::check_packages("rstudioapi")
+
   if (!rstudioapi::isAvailable()) {
     warning(
       "`render_html()` can only be used from within RStudio.",

@@ -55,9 +55,10 @@ processing setup (\code{set_parallel()}).
 \details{
 \itemize{
 \item \code{is_integer()}: checks whether \code{x} is a single positive whole-number
-value (e.g. \code{5}, \code{5L}, \code{5.0}). Returns \code{FALSE} for non-scalars, \code{NA}, zero,
-negative, non-integer, or non-numeric values (without erroring), but throws
-an error if \code{x} is \code{NULL}.
+value (e.g. \code{5}, \code{5L}, \code{5.0}, \code{3e9}). Returns \code{FALSE} for non-scalars, \code{NA},
+infinite, zero, negative, non-integer, or non-numeric values (without
+erroring), but throws an error if \code{x} is \code{NULL}. Not to be confused with
+\code{\link[rlang:is_integer]{rlang::is_integer()}}, which checks the storage type.
 \item \code{validate_n_cores()}: validates a requested core count \code{x}. Must be a
 positive integer scalar (checked via \code{is_integer()}; otherwise errors). If
 \code{x} exceeds \code{\link[parallelly:availableCores]{parallelly::availableCores()}}, a warning is issued and the
@@ -68,8 +69,10 @@ name \code{x}. Must be one of \code{"sequential"}, \code{"multisession"}, \code{
 \item \code{validate_slurm_runtime()}: validates a SLURM \code{--time} string \code{x}.
 Accepted formats follow SLURM conventions: \code{"minutes"}, \code{"minutes:seconds"},
 \code{"hours:minutes:seconds"}, \code{"days-hours"}, \code{"days-hours:minutes"}, or
-\code{"days-hours:minutes:seconds"}, with hours \code{00}-\code{23} and minutes/seconds
-\code{00}-\code{59}.
+\code{"days-hours:minutes:seconds"}, with minutes and seconds \code{00}-\code{59}. Hours
+are limited to \code{0}-\code{23} only after a \verb{days-} prefix (e.g. \code{"72:00:00"} is
+valid). Note that \code{warning = TRUE} (the default) means an invalid value
+raises an \emph{error}; \code{warning = FALSE} downgrades it to a warning.
 \item \code{validate_slurm_ram()}: validates a SLURM \code{--mem} string \code{x}. Must be a
 positive integer immediately followed by an uppercase unit: \code{K}, \code{M}, \code{G},
 \code{T}, or their long forms \code{KB}, \code{MB}, \code{GB}, \code{TB}.
@@ -111,7 +114,10 @@ validate_strategy("multisession")
 
 # validate_slurm_runtime ----
 validate_slurm_runtime("30")
+validate_slurm_runtime("90:00")
 validate_slurm_runtime("2:00:00")
+validate_slurm_runtime("72:00:00")
+validate_slurm_runtime("5-12")
 validate_slurm_runtime("0-12:00:00")
 validate_slurm_runtime("5-23:59")
 validate_slurm_runtime("2:00")

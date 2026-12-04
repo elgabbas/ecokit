@@ -20,8 +20,8 @@
 #' @return If `return_log = TRUE`, returns a character vector of log lines. If
 #'   `return_log = FALSE`, the function is called for its side effect of
 #'   printing to the console and returns `invisible(NULL)`.
-#' @note The function stops with an error if the path does not exist, the OS is
-#'   unsupported, Git is not installed, or `n_commits` is invalid.
+#' @note The function stops with an error if the path does not exist, Git is
+#'   not installed, or `n_commits` is invalid.
 #' @name git_log
 #' @author Ahmed El-Gabbas
 #' @export
@@ -61,52 +61,34 @@ git_log <- function(path = ".", n_commits = NULL, return_log = FALSE) {
     ecokit::stop_ctx("The provided path does not exist", path = path)
   }
 
-  # Determine OS
-  os <- ecokit::os()
-  if (!os %in% c("Windows", "Linux", "Darwin")) {
-    ecokit::stop_ctx(
-      "Unsupported OS. Only Windows, macOS and Linux are supported", os = os)
-  }
+  # `git -C <path>` runs git in `path` on all platforms; the path is quoted as
+  # it may contain spaces
+  git_dir <- shQuote(ecokit::normalize_path(path))
 
-  # Construct command to check if directory is a Git repo
-  git_check_command <- if (os == "Windows") {
-    paste0(
-      'cmd.exe /c "cd /d ', ecokit::normalize_path(path),
-      ' && git rev-parse --is-inside-work-tree"')
-  } else {
-    paste0(
-      'sh -c "cd ', ecokit::normalize_path(path),
-      ' && git rev-parse --is-inside-work-tree"')
-  }
+  # Check if the directory is a Git repository
+  is_git <- tryCatch(
+    suppressWarnings(
+      system2(
+        "git", c("-C", git_dir, "rev-parse", "--is-inside-work-tree"),
+        stdout = TRUE, stderr = FALSE)),
+    error = \(e) NULL)
 
-  # Execute check command
-  is_git <- tryCatch({
-    output <- system(
-      command = git_check_command, intern = TRUE, ignore.stderr = TRUE) %>%
-      suppressWarnings()
-    if (length(output) == 1L && output == "true") {
-      "true"
-    } else {
-      NULL
-    }
-  },
-  error = function(e) NULL)
-
-  if (is.null(is_git)) {
+  if (!identical(as.vector(is_git), "true")) {
     message(crayon::red(" ! The provided directory is not a Git repository"))
     return(invisible(NULL))
   }
 
-  # Construct Git log command
-  log_command <- paste0(
-    "git -C ", ecokit::normalize_path(path),
-    ' log --graph --pretty=format:"%Cred%h%Creset ',
-    "-%C(yellow)%d%Creset %s %Cgreen(%cr) ",
-    '%C(bold blue)<%an>%Creset" --abbrev-commit')
-
-  # Execute log command
+  # Execute Git log command
+  log_format <- paste0(
+    "--pretty=format:%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) ",
+    "%C(bold blue)<%an>%Creset")
   log_output <- tryCatch(
-    ecokit::system_command(log_command, r_object = TRUE),
+    system2(
+      "git",
+      c(
+        "-C", git_dir, "log", "--graph", shQuote(log_format),
+        "--abbrev-commit"),
+      stdout = TRUE),
     error = function(e) {
       message("Failed to retrieve Git log: ", e$message)
       NULL

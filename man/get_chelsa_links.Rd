@@ -52,7 +52,7 @@ dplyr::glimpse(CHELSA_links)
 # Count the number of files per climate scenario, model, and year
 dplyr::count(CHELSA_links, climate_scenario, climate_model, year)
 
-CHELSA_links \%>\%
+CHELSA_links |>
   dplyr::count(var_name, long_name, unit, scale, offset, explanation)
 
 ecokit::ht(CHELSA_links)

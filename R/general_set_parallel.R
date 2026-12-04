@@ -7,8 +7,9 @@
 #' Configures parallel processing with [future::plan()] or stops an existing
 #' plan. When stopping, it resets to sequential mode.
 #'
-#' @param n_cores Integer. Number of cores to use. If `NULL`, defaults to
-#'   sequential mode. Default is `1`.
+#' @param n_cores Integer. Number of cores to use. If `NULL` or less than 1,
+#'   sequential mode is used. Values above the number of available cores are
+#'   reduced to it. Default is `1`.
 #' @param strategy Character. The parallel processing strategy to use. Valid
 #'   options are "sequential", "multisession" (default), "multicore", and
 #'   "cluster". See [future::plan()] and [ecokit::set_parallel()] for details.
@@ -20,9 +21,14 @@
 #'   global variables identified. See `future.globals.maxSize` argument of
 #'   [future::future.options] for more details. Default is `500L` for 500 MB.
 #' @param cat_timestamp	logical; whether to include the time in the timestamp.
-#'   Default is `TRUE`. If `FALSE`, only the text is printed. See
+#'   Default is `FALSE`, i.e., only the text is printed. See
 #'   [ecokit::cat_time()].
 #' @param ... Additional arguments to pass to [cat_time].
+#' @details When setting up more than one core, the function also sets the
+#'   options `future.globals.maxSize` (from `future_max_size`), `future.gc =
+#'   TRUE` and `future.seed = TRUE` for the rest of the session. These options
+#'   are not reset by `stop_cluster = TRUE`.
+#' @return `NULL`, invisibly. Called for its side effects.
 #' @export
 #' @name set_parallel
 #' @author Ahmed El-Gabbas
@@ -82,18 +88,35 @@
 #' future::nbrOfWorkers()
 
 set_parallel <- function(
-    n_cores = 1L, strategy = "multisession", stop_cluster = FALSE,
-    show_log = TRUE, future_max_size = 500L, cat_timestamp = FALSE, ...) {
+  n_cores = 1L,
+  strategy = "multisession",
+  stop_cluster = FALSE,
+  show_log = TRUE,
+  future_max_size = 500L,
+  cat_timestamp = FALSE,
+  ...
+) {
+  # NULL means sequential processing (as documented)
+  if (is.null(n_cores)) {
+    n_cores <- 1L
+  }
 
   ecokit::check_args(
-    args_to_check = c("n_cores", "future_max_size"), args_type = "numeric")
+    args_to_check = c("n_cores", "future_max_size"),
+    args_type = "numeric",
+    allow_na = FALSE
+  )
   ecokit::check_args(args_to_check = "strategy", args_type = "character")
   ecokit::check_args(
     args_to_check = c("stop_cluster", "cat_timestamp", "show_log"),
-    args_type = "logical")
+    args_type = "logical",
+    allow_na = FALSE
+  )
+
+  ecokit::check_packages(packages = "future")
 
   # Validate n_cores input
-  n_cores <- ifelse((is.null(n_cores) || n_cores < 1L), 1L, as.integer(n_cores))
+  n_cores <- if (n_cores < 1L) 1L else as.integer(n_cores)
 
   # n_cores can not be more than the available cores
   available_cores <- parallelly::availableCores()
@@ -101,9 +124,16 @@ set_parallel <- function(
     if (show_log) {
       ecokit::cat_time(
         paste0(
-          "`n_cores` > number of available cores (", available_cores, "). ",
-          "It was reset to ", available_cores, "."),
-        cat_timestamp = cat_timestamp)
+          "`n_cores` > number of available cores (",
+          available_cores,
+          "). ",
+          "It was reset to ",
+          available_cores,
+          "."
+        ),
+        cat_timestamp = cat_timestamp,
+        ...
+      )
     }
     n_cores <- available_cores
   }
@@ -112,19 +142,18 @@ set_parallel <- function(
     n_cores <- 1L
   }
 
-  ecokit::check_packages(packages = c("future", "parallelly"))
-
   if (stop_cluster) {
     if (show_log) {
       ecokit::cat_time(
-        "Stopping parallel processing", cat_timestamp = cat_timestamp, ...)
+        "Stopping parallel processing",
+        cat_timestamp = cat_timestamp,
+        ...
+      )
     }
 
     # stop any running future plan and reset to sequential
     future::plan(strategy = "sequential", gc = TRUE)
-
   } else {
-
     # strategy can be only one of the following: "sequential",
     # "multisession", "multicore", "cluster".
     valid_strategy <- c("sequential", "multisession", "multicore", "cluster")
@@ -133,7 +162,9 @@ set_parallel <- function(
       warning(
         "`strategy` must be one of the following: `",
         paste(valid_strategy, collapse = "`, `"),
-        "` It was reset to `multisession`", call. = FALSE)
+        "` It was reset to `multisession`",
+        call. = FALSE
+      )
       strategy <- "multisession"
     }
 
@@ -141,19 +172,24 @@ set_parallel <- function(
     if (strategy == "multicore" && !parallelly::supportsMulticore()) {
       warning(
         "`multicore` is not supported; `strategy` was reset to `multisession`",
-        call. = FALSE)
+        call. = FALSE
+      )
       strategy <- "multisession"
     }
 
-
     if (n_cores > 1L) {
-
       if (show_log) {
         ecokit::cat_time(
           paste0(
-            "Setting up parallel processing using ", n_cores,
-            " cores (`", strategy, "`)"), cat_timestamp = cat_timestamp,
-          ...)
+            "Setting up parallel processing using ",
+            n_cores,
+            " cores (`",
+            strategy,
+            "`)"
+          ),
+          cat_timestamp = cat_timestamp,
+          ...
+        )
       }
 
       # Set future options directly with `options()` rather than
@@ -172,7 +208,9 @@ set_parallel <- function(
       #nolint start: no_options_lint
       options(
         future.globals.maxSize = future_max_size * 1024L^2L,
-        future.gc = TRUE, future.seed = TRUE)
+        future.gc = TRUE,
+        future.seed = TRUE
+      )
       #nolint end
 
       # `.cleanup = FALSE` prevents `future::plan()` from registering an
@@ -189,12 +227,13 @@ set_parallel <- function(
       # so managing the plan lifetime via `on.exit()` is neither needed nor
       # wanted.
       future::plan(
-        strategy = strategy, workers = n_cores, gc = TRUE, .cleanup = FALSE)
-
+        strategy = strategy,
+        workers = n_cores,
+        gc = TRUE,
+        .cleanup = FALSE
+      )
     } else {
-
       future::plan(strategy = "sequential", gc = TRUE)
-
     }
   }
   return(invisible(NULL))

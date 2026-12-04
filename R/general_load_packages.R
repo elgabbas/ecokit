@@ -14,7 +14,9 @@
 #' @param verbose Logical. If `TRUE`, prints the names and versions of the
 #'   loaded packages. Defaults to `FALSE`.
 #' @param install_missing Logical. If `TRUE`, missing packages are automatically
-#'   installed and then loaded. Defaults to `FALSE`.
+#'   installed (from the CRAN mirror set in `getOption("repos")`, or
+#'   `https://cloud.r-project.org` if none is set) and then loaded. Defaults to
+#'   `FALSE`.
 #' @param n_cpus Integer. Number of CPUs to use for parallel installation of
 #'   packages. Defaults to the value of the `Ncpus` option. This is only valid
 #'   if `install_missing` is `TRUE`.
@@ -23,7 +25,7 @@
 #' @details On HPC systems using network filesystems (e.g. Lustre) with `renv`,
 #'   [utils::installed.packages()] can be slow due to high metadata I/O latency
 #'   across large library trees. This function mitigates that by calling
-#'   [ecokit::installed.packages()] once with `fields = "Version"` only, caching
+#'   [utils::installed.packages()] once with `fields = "Version"` only, caching
 #'   the result, and reading package versions from the cached matrix rather than
 #'   re-reading individual `DESCRIPTION` files via `packageDescription()`.
 #'
@@ -56,8 +58,6 @@ load_packages <- function(
     ..., package_list = NULL, verbose = FALSE, install_missing = FALSE,
     n_cpus = getOption("Ncpus", 1L)) {
 
-  ecokit::check_packages(c("crayon", "purrr", "rlang"))
-
   # Check inputs
   if (!is.logical(verbose) || length(verbose) != 1L) {
     ecokit::stop_ctx(
@@ -76,10 +76,10 @@ load_packages <- function(
   }
 
   # Packages to load
-  packages <- rlang::ensyms(...) %>%
-    as.character() %>%
-    c(package_list) %>%
-    unique() %>%
+  packages <- rlang::ensyms(...) |>
+    as.character() |>
+    c(package_list) |>
+    unique() |>
     sort()
 
   base_pkgs <- c(
@@ -110,7 +110,7 @@ load_packages <- function(
         paste(prefix, packages_to_install, collapse = "\n"))
       utils::capture.output(
         utils::install.packages(
-          pkgs = packages_to_install, repos = "http://cran.us.r-project.org",
+          pkgs = packages_to_install, repos = .cran_repos(),
           dependencies = TRUE, quiet = TRUE, verbose = FALSE, Ncpus = n_cpus),
         file = nullfile())
 
@@ -140,7 +140,7 @@ load_packages <- function(
     if (is.na(v)) {
       tryCatch(
         as.character(utils::packageVersion(pkg)),
-        error = function(e) "unknown"
+        error = \(e) "unknown"
       )
     } else {
       as.character(v)
@@ -151,13 +151,13 @@ load_packages <- function(
     message("The following packages were already loaded:")
     purrr::walk(
       .x = already_loaded,
-      .f = ~{
+      .f = function(x) {
         paste0(
-          prefix, crayon::bold(crayon::blue(.x)),
-          " (", .get_version(.x), ")"
-        ) %>%
+          prefix, crayon::bold(crayon::blue(x)),
+          " (", .get_version(x), ")"
+        ) |>
           message()
-      }) %>%
+      }) |>
       invisible()
   }
 
@@ -167,24 +167,45 @@ load_packages <- function(
     }
     purrr::walk(
       .x = packages_to_load,
-      .f = ~{
+      .f = function(x) {
         suppressMessages(
           suppressWarnings(
             suppressPackageStartupMessages(
               library( #nolint
-                package = .x, character.only = TRUE,
+                package = x, character.only = TRUE,
                 quietly = TRUE, warn.conflicts = FALSE)
             )))
         if (verbose) {
           paste0(
-            prefix, crayon::bold(crayon::blue(.x)),
-            " (", .get_version(.x), ")"
-          ) %>%
+            prefix, crayon::bold(crayon::blue(x)),
+            " (", .get_version(x), ")"
+          ) |>
             message()
         }
-      }) %>%
+      }) |>
       invisible()
   }
 
   return(invisible(NULL))
+}
+
+## |------------------------------------------------------------------------| #
+# .cran_repos ----
+## |------------------------------------------------------------------------| #
+
+#' Repositories used to install missing packages
+#'
+#' Returns `getOption("repos")` if a CRAN mirror is set, otherwise the HTTPS
+#' cloud mirror.
+#'
+#' @return A character vector of repository URLs.
+#' @keywords internal
+#' @noRd
+
+.cran_repos <- function() {
+  repos <- getOption("repos")
+  if (is.null(repos) || all(repos %in% c("@CRAN@", ""))) {
+    repos <- "https://cloud.r-project.org"
+  }
+  repos
 }

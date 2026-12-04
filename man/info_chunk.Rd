@@ -24,8 +24,7 @@ info_chunk(
 is mandatory and cannot be \code{NULL} or empty.}
 
 \item{cat_date}{Logical. Whether to include the date in the timestamp.
-Default is \code{FALSE}, meaning only the time is printed. See
-\link{cat_time}.}
+Default is \code{TRUE}. See \link{cat_time}.}
 
 \item{sep_lines_before, sep_lines_after}{Integer. Number of extra empty lines
 to print before and after the separator lines. See \link{cat_sep} for

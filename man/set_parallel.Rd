@@ -15,8 +15,9 @@ set_parallel(
 )
 }
 \arguments{
-\item{n_cores}{Integer. Number of cores to use. If \code{NULL}, defaults to
-sequential mode. Default is \code{1}.}
+\item{n_cores}{Integer. Number of cores to use. If \code{NULL} or less than 1,
+sequential mode is used. Values above the number of available cores are
+reduced to it. Default is \code{1}.}
 
 \item{strategy}{Character. The parallel processing strategy to use. Valid
 options are "sequential", "multisession" (default), "multicore", and
@@ -33,14 +34,22 @@ global variables identified. See \code{future.globals.maxSize} argument of
 \link[future:future.options]{future::future.options} for more details. Default is \code{500L} for 500 MB.}
 
 \item{cat_timestamp}{logical; whether to include the time in the timestamp.
-Default is \code{TRUE}. If \code{FALSE}, only the text is printed. See
+Default is \code{FALSE}, i.e., only the text is printed. See
 \code{\link[=cat_time]{cat_time()}}.}
 
 \item{...}{Additional arguments to pass to \link{cat_time}.}
 }
+\value{
+\code{NULL}, invisibly. Called for its side effects.
+}
 \description{
 Configures parallel processing with \code{\link[future:plan]{future::plan()}} or stops an existing
 plan. When stopping, it resets to sequential mode.
+}
+\details{
+When setting up more than one core, the function also sets the
+options \code{future.globals.maxSize} (from \code{future_max_size}), \code{future.gc = TRUE} and \code{future.seed = TRUE} for the rest of the session. These options
+are not reset by \code{stop_cluster = TRUE}.
 }
 \examples{
 load_packages(future)

@@ -44,7 +44,7 @@ fs::file_create(tmp_file)
 
 # Create a minimal .env file
 tmp_env_file <- tempfile(fileext = ".env")
-c(paste0("MY_FILE=", tmp_file), paste0("MY_DIR=", tmp_dir)) \%>\%
+c(paste0("MY_FILE=", tmp_file), paste0("MY_DIR=", tmp_dir)) |>
   writeLines(tmp_env_file)
 rm(tmp_dir, tmp_file, envir = environment())
 

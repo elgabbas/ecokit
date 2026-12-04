@@ -12,20 +12,23 @@
 #' file ahead of time. The function also supports loading `feather`, `qs2` and
 #' `rds` files.
 #' @param file Character. the file path or URL of the file to be loaded. If
-#'   `file` is a URL, the function will download the file from the URL to a
-#'   temporary file and load it.
+#'   `file` is a URL (starting with `http://`, `https://` or `ftp://`), the
+#'   function will download the file from the URL to a temporary file and load
+#'   it.
 #' @param n_threads Number of threads to use when reading `qs2` files. See
 #'   [qs2::qs_read].
 #' @param timeout integer; time in seconds before the download times out.
 #'   Default 300 seconds; see [download.file].
-#' @param load_packages Logical. If TRUE (default), attempt to load R packages
-#'   that correspond to the main classes of the loaded object(s).
-#' @param unwrap_r Logical. If TRUE, and the loaded object is a
-#'   `PackedSpatRaster` or `PackedSpatVector`, it will be unwrapped using
-#'   [terra::unwrap].
+#' @param load_packages Logical. If TRUE (default), load the namespaces of the
+#'   R packages that correspond to the main classes of the loaded object(s), so
+#'   that their methods (e.g. `print()`) are available. The packages are not
+#'   attached to the search path.
+#' @param unwrap_r Logical. If TRUE, and the loaded object is a packed `terra`
+#'   object (e.g. `PackedSpatRaster` or `PackedSpatVector`, as created by
+#'   [save_as()]), it will be unwrapped using [terra::unwrap].
 #' @param ... Additional arguments to be passed to the respective load
 #'   functions. [base::load] for `RData` files; [qs2::qs_read] for `qs2` files;
-#'   [arrow::read_feather] for `feather` files; and [base::readRDS] for `rds`
+#'   [arrow::read_ipc_file] for `feather` files; and [base::readRDS] for `rds`
 #'   files.
 #' @author Ahmed El-Gabbas
 #' @return Depending on the contents of the `RData` file, this function returns
@@ -36,17 +39,18 @@
 #' @name load_as
 #' @examples
 #'
-#' file <- system.file("testdata", "culcita_dat.RData", package = "lme4")
+#' file <- tempfile(pattern = "cars_", fileext = ".RData")
+#' cars_data <- datasets::cars
+#' save(cars_data, file = file)
 #'
 #' # ---------------------------------------------------------
 #' # loading RData using base::load
 #' # ---------------------------------------------------------
 #'
+#' rm(cars_data)
 #' (load(file))
 #'
 #' ls()
-#'
-#' tibble::tibble(culcita_dat)
 #'
 #' # ---------------------------------------------------------
 #' # Loading as custom object name
@@ -79,30 +83,41 @@
 #'
 #' mtcars_all_2 <- load_as(TempFile_2)
 #' str(mtcars_all_2, 1)
-
 load_as <- function(
-    file = NULL, n_threads = 1L, timeout = 300L, load_packages = TRUE,
-    unwrap_r = FALSE, ...) {
-
+  file = NULL, n_threads = 1L, timeout = 300L, load_packages = TRUE,
+  unwrap_r = FALSE, ...
+) {
   if (is.null(file)) ecokit::stop_ctx("file or URL cannot be NULL")
 
   if (rlang::is_empty(file)) {
     ecokit::stop_ctx(
-      "`file` cannot be empty", class_file = class(file),
-      include_backtrace = TRUE)
+      "`file` cannot be empty",
+      class_file = class(file),
+      include_backtrace = TRUE
+    )
+  }
+
+  if (!is.character(file) || length(file) != 1L || is.na(file) ||
+    !nzchar(file)) {
+    ecokit::stop_ctx(
+      "`file` must be a single non-empty character string",
+      file = file,
+      class_file = class(file)
+    )
   }
 
   if (!is.numeric(n_threads) || n_threads < 1L) {
     ecokit::stop_ctx(
-      "`n_threads` must be a positive integer", n_threads = n_threads)
+      "`n_threads` must be a positive integer",
+      n_threads = n_threads
+    )
   }
 
   if (!is.numeric(timeout) || timeout < 1L) {
     ecokit::stop_ctx("`timeout` must be a positive integer", timeout = timeout)
   }
 
-  if (startsWith(file, "http")) {
-
+  if (grepl("^(https?|ftp)://", file, ignore.case = TRUE)) {
     # replace spaces with %20
     if (stringr::str_detect(file, " ")) {
       file <- stringr::str_replace_all(file, " ", "%20")
@@ -114,7 +129,8 @@ load_as <- function(
 
     if (!requireNamespace("withr", quietly = TRUE)) {
       ecokit::stop_ctx(
-        "The `withr` package is required to manage temporary options.")
+        "The `withr` package is required to manage temporary options."
+      )
     }
 
     withr::local_options(list(timeout = timeout))
@@ -140,30 +156,33 @@ load_as <- function(
     ecokit::stop_ctx("The `arrow` package is required to read feather files.")
   }
 
-  output_file <- switch(
-    extension,
+  output_file <- switch(extension,
     qs2 = qs2::qs_read(file = file, nthreads = n_threads, ...),
     rdata = {
-      # Load the .RData file and capture the names of loaded objects
-      in_file_0 <- load(file, ...)
+      # Load into a separate environment so that loaded objects cannot
+      # overwrite the function's own variables; keep the saved order
+      load_env <- new.env()
+      in_file_0 <- load(file, envir = load_env, ...)
 
       if (length(in_file_0) == 1L) {
-        output_file <- get(paste0(in_file_0))
+        load_env[[in_file_0]]
       } else {
-        output_file <- lapply(in_file_0, function(x) {
-          get(paste0(x))
-        })
-        names(output_file) <- in_file_0
+        mget(in_file_0, envir = load_env)
       }
-      output_file
     },
     rds = readRDS(file, ...),
-    feather = arrow::read_feather(file = file, ...),
+    feather = arrow::read_ipc_file(file = file, ...),
     ecokit::stop_ctx(
-      "Unknown file extension", file = file, extension = extension))
+      "Unknown file extension",
+      file = file, extension = extension
+    )
+  )
 
-  if (inherits(output_file, c("PackedSpatRaster", "PackedSpatVector")) &&
-      unwrap_r) {
+  packed_classes <- c(
+    "PackedSpatRaster", "PackedSpatVector", "PackedSpatRasterDC",
+    "PackedSpatExtent"
+  )
+  if (inherits(output_file, packed_classes) && unwrap_r) {
     output_file <- terra::unwrap(output_file)
   }
 
@@ -171,7 +190,9 @@ load_as <- function(
 
   # Optionally load required packages as determined by object class
 
-  if (isFALSE(load_packages)) return(output_file)
+  if (isFALSE(load_packages)) {
+    return(output_file)
+  }
 
   # Mapping of object classes to required packages
   class_to_package <- list(
@@ -186,63 +207,56 @@ load_as <- function(
     Extent = "raster", Raster = "raster", RasterLayer = "raster",
     RasterStack = "raster", RasterBrick = "raster", data.table = "data.table",
     tbl_df = "tibble", SpatialPoints = "sp", SpatialPolygons = "sp",
-    SpatialLines = "sp")
+    SpatialLines = "sp"
+  )
 
   classes <- class(output_file)
 
   if (inherits(output_file, "sdmModels")) {
-
     classes <- c(as.character(output_file@run.info$method), classes)
-
   } else if (inherits(output_file, "tbl_df") && nrow(output_file) > 0L) {
-
     is_sdm_models <- purrr::map_chr(
       .x = seq_len(ncol(output_file)),
-      .f = ~ {
-        col_data <- dplyr::pull(output_file, .x)[[1L]]
+      .f = function(x) {
+        col_data <- dplyr::pull(output_file, x)[[1L]]
         if (isS4(col_data) && inherits(col_data, "sdmModels")) {
           as.character(col_data@run.info$method)
         } else {
           NA_character_
         }
-      }) %>%
-      stats::na.omit() %>%
+      }
+    ) |>
+      stats::na.omit() |>
       as.character()
 
     if (length(is_sdm_models) > 0L) {
       classes <- c(is_sdm_models, classes)
     }
-
   } else if (inherits(output_file, "list") && length(output_file) > 0L) {
-
     classes <- purrr::map(
       .x = output_file,
-      .f = ~ {
-        if (inherits(.x, "PackedSpatRaster")) return("PackedSpatRaster")
-        if (isS4(.x) || length(.x) == 0L || is.null(.x[[1L]])) {
+      .f = function(x) {
+        if (inherits(x, "PackedSpatRaster")) {
+          return("PackedSpatRaster")
+        }
+        if (isS4(x) || length(x) == 0L || is.null(x[[1L]])) {
           return(character(0L))
         }
-        class(.x[[1L]])
-      }) %>%
-      unlist() %>%
-      c(classes) %>%
-      unname() %>%
+        class(x[[1L]])
+      }
+    ) |>
+      unlist() |>
+      c(classes) |>
+      unname() |>
       unique()
   }
 
-  class_to_package[unname(unique(classes))] %>%
-    unlist() %>%
-    unique() %>%
-    purrr::walk(
-      .f  = ~{
-        if (requireNamespace(.x, quietly = TRUE)) {
-          library( # nolint: undesirable_function_linter
-            package = .x, character.only = TRUE, quietly = TRUE,
-            warn.conflicts = FALSE)
-        }
-      }) %>%
-    suppressWarnings() %>%
-    suppressMessages()
+  # Load (not attach) the namespaces, which registers their methods without
+  # changing the search path
+  packages <- unique(unlist(class_to_package[unname(unique(classes))]))
+  for (pkg in packages) {
+    suppressWarnings(suppressMessages(requireNamespace(pkg, quietly = TRUE)))
+  }
 
   # ***********************************************************************
 

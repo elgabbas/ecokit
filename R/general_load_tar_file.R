@@ -57,11 +57,13 @@
 #' file_list <- c(tif_file, csv_file, rds_file)
 #' base_names <- basename(file_list)
 #' dirs <- dirname(file_list)
+#'
 #' for (i in seq_along(file_list)) {
 #'   tar_flag <- ifelse(i == 1L, "c", "r")
 #'   tar_args <- stringr::str_glue(
 #'     "tar -{tar_flag}f {shQuote(tmp_tar)} -C {shQuote(dirs[i])} \\
-#'     {shQuote(base_names[i])}")
+#'     {shQuote(base_names[i])}"
+#'   )
 #'   invisible(system(tar_args))
 #' }
 #'
@@ -73,24 +75,27 @@
 #'
 #' # TIFF: unwrapped SpatRaster
 #' r2 <- load_tar_file(
-#'   tar_file = tmp_tar, file_to_extract = "elev.tif", wrap_r = FALSE)
-#' terra::sources(r2)  # should be "" (in memory)
+#'   tar_file = tmp_tar, file_to_extract = "elev.tif", wrap_r = FALSE
+#' )
+#' terra::sources(r2) # should be "" (in memory)
 #'
 #' # CSV via base read.csv
 #' load_tar_file(
 #'   tar_file = tmp_tar, file_to_extract = basename(csv_file),
-#'   load_fun = "read.csv") %>%
+#'   load_fun = "read.csv"
+#' ) |>
 #'   head()
 #'
 #' # RDS (handled automatically by ecokit::load_as)
-#' load_tar_file(tar_file = tmp_tar, file_to_extract = basename(rds_file)) %>%
+#' load_tar_file(tar_file = tmp_tar, file_to_extract = basename(rds_file)) |>
 #'   head()
 #'
 #' \dontrun{
 #' # Invalid load_fun: errors with a clear message
 #' load_tar_file(
 #'   tar_file = tmp_tar, file_to_extract = basename(csv_file),
-#'   load_fun = "function_name")
+#'   load_fun = "function_name"
+#' )
 #' }
 #'
 #' # clean up
@@ -98,17 +103,18 @@
 #' @export
 
 load_tar_file <- function(
-    tar_file, file_to_extract, load_fun = "ecokit::load_as",
-    wrap_r = TRUE, ...) {
-
+  tar_file, file_to_extract, load_fun = "ecokit::load_as",
+  wrap_r = TRUE, ...
+) {
   ecokit::check_args(args_to_check = "tar_file", args_type = "character")
-  ecokit::check_args(args_to_check = "wrap_r",   args_type = "logical")
+  ecokit::check_args(args_to_check = "wrap_r", args_type = "logical")
 
   # Validate tar_file: must exist and be a regular file
   if (!fs::file_exists(tar_file) || !fs::is_file(tar_file)) {
     ecokit::stop_ctx(
       "The specified `tar_file` does not exist or is not a file",
-      tar_file = tar_file)
+      tar_file = tar_file
+    )
   }
 
   # Validate tar_file extension
@@ -117,22 +123,25 @@ load_tar_file <- function(
     ecokit::stop_ctx(
       "Unsupported tar file extension",
       tar_file = basename(tar_file),
-      valid_extensions = toString(valid_extensions))
+      valid_extensions = toString(valid_extensions)
+    )
   }
 
   # Validate file_to_extract
   if (!is.character(file_to_extract) || length(file_to_extract) != 1L ||
-      nchar(trimws(file_to_extract)) < 1L) {
+    nchar(trimws(file_to_extract)) < 1L) {
     ecokit::stop_ctx(
       "`file_to_extract` must be a non-empty character string of length 1",
-      file_to_extract = file_to_extract)
+      file_to_extract = file_to_extract
+    )
   }
 
   # Validate load_fun type early (before doing any I/O)
   if (!is.character(load_fun) && !is.function(load_fun)) {
     ecokit::stop_ctx(
       "`load_fun` must be a function or a character string naming a function",
-      load_fun_class = class(load_fun))
+      load_fun_class = class(load_fun)
+    )
   }
 
   # Check whether file_to_extract is present in the archive
@@ -142,7 +151,8 @@ load_tar_file <- function(
       "The specified `file_to_extract` does not exist in the tar archive",
       file_to_extract = file_to_extract,
       tar_file = tar_file, tar_dir = dirname(tar_file),
-      archive_contents = archive_contents)
+      archive_contents = archive_contents
+    )
   }
 
   # Create temporary extraction directory; always clean up on exit
@@ -161,21 +171,22 @@ load_tar_file <- function(
     ecokit::stop_ctx(
       "Extraction appeared to succeed but the output file was not found",
       file_to_extract = file_to_extract, expected_path = extracted_path,
-      tar_file = tar_file)
+      tar_file = tar_file
+    )
   }
 
-  file_ext <- tools::file_ext(extracted_path) %>%
+  file_ext <- tools::file_ext(extracted_path) |>
     stringr::str_to_lower()
 
   # -- TIFF: force in-memory load regardless of load_fun --
   if (file_ext %in% c("tif", "tiff")) {
-    ecokit::check_packages("terra")
     if (!ecokit::check_tiff(extracted_path)) {
       ecokit::stop_ctx(
         "The extracted file is not a valid TIFF",
-        file_to_extract = file_to_extract, tar_dir = dirname(tar_file))
+        file_to_extract = file_to_extract, tar_dir = dirname(tar_file)
+      )
     }
-    out_r <- terra::rast(extracted_path) %>%
+    out_r <- terra::rast(extracted_path) |>
       terra::toMemory()
     if (wrap_r) {
       out_r <- terra::wrap(out_r)
@@ -185,7 +196,6 @@ load_tar_file <- function(
 
   # -- ecokit::load_as-handled types: delegate directly --
   if (file_ext %in% c("rdata", "qs2", "rds", "feather")) {
-    if (file_ext == "qs2") ecokit::check_packages("qs")
     if (file_ext == "feather") ecokit::check_packages("arrow")
     return(ecokit::load_as(extracted_path, ...))
   }
@@ -197,7 +207,8 @@ load_tar_file <- function(
       if (length(pkg_fun) != 2L) {
         ecokit::stop_ctx(
           "Invalid namespace-qualified function name",
-          load_fun = load_fun)
+          load_fun = load_fun
+        )
       }
       ecokit::check_packages(pkg_fun[1L])
       load_fun_obj <- tryCatch(
@@ -205,15 +216,20 @@ load_tar_file <- function(
         error = function(e) {
           ecokit::stop_ctx(
             "Function not found in package",
-            package = pkg_fun[1L], function_ = pkg_fun[2L], load_fun = load_fun)
-        })
+            package = pkg_fun[1L], function_ = pkg_fun[2L], load_fun = load_fun
+          )
+        }
+      )
     } else {
       load_fun_obj <- tryCatch(
         get(load_fun, mode = "function"),
         error = function(e) {
           ecokit::stop_ctx(
-            "Function not found in the search path", load_fun = load_fun)
-        })
+            "Function not found in the search path",
+            load_fun = load_fun
+          )
+        }
+      )
     }
   } else {
     load_fun_obj <- load_fun

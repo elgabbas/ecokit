@@ -8,20 +8,22 @@ The source code of this function was taken from this
 \href{https://stackoverflow.com/q/52911812}{stackoverflow} discussion.
 }
 \usage{
-check_url(url = NULL, timeout = 2L, all_okay = TRUE)
+check_url(url = NULL, timeout = getOption("timeout", 60L), all_okay = TRUE)
 }
 \arguments{
 \item{url}{Character. The URLs to be checked.}
 
-\item{timeout}{Numeric. Timeout in seconds for the connection attempt.
-Default is 2 seconds.}
+\item{timeout}{Numeric. Timeout in seconds for each connection attempt.
+Default is the \code{timeout} option (60 seconds unless changed), which was the
+limit actually applied before this argument was honoured.}
 
 \item{all_okay}{Logical. If \code{TRUE} (default), returns a single logical output
 indicating the validity of all URLs; if \code{FALSE}, returns a logical vector
 for each URL.}
 }
 \value{
-Logical: \code{TRUE} if all checks pass; \code{FALSE} otherwise.
+Logical: \code{TRUE} if all checks pass; \code{FALSE} otherwise. Malformed
+URLs (e.g. with an unsupported scheme) return \code{FALSE}.
 }
 \description{
 This function opens a connection to the specified URLs to check their

@@ -21,17 +21,18 @@
 #' @examples
 #' # print working directory
 #' system_command("pwd")
+#'
 #' system_command("pwd", r_object = FALSE)
 #'
 #' # first 5 files on the working directory
 #' (A <- system_command("ls | head -n 5"))
 #'
 #' B <- system_command("ls | head -n 5", r_object = FALSE)
+#'
 #' B
 #' @export
 
 system_command <- function(command, r_object = TRUE, ...) {
-
   # Ensure that command is not NULL
   if (is.null(command)) {
     ecokit::stop_ctx("`command` cannot be NULL", command = command)

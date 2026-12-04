@@ -52,8 +52,8 @@
 #' # Example 2
 #' function_arguments(get0, assign = TRUE)
 #'
-#' c("x", "envir", "mode", "inherits", "ifnotfound") %>%
-#'   purrr::map_lgl(exists) %>%
+#' c("x", "envir", "mode", "inherits", "ifnotfound") |>
+#'   purrr::map_lgl(exists) |>
 #'   all()                                            # TRUE
 
 function_arguments <- function(function_name, assign = FALSE, package = NULL) {
@@ -91,10 +91,10 @@ function_arguments <- function(function_name, assign = FALSE, package = NULL) {
       )
 
       if (post_process) {
-        arg_value <- deparse(args_list[[i]]) %>%
-          stringr::str_c(collapse = "") %>%
-          stringr::str_replace_all('^\"|\"$', "") %>%
-          stringr::str_replace_all('\"', '"') %>%
+        arg_value <- deparse(args_list[[i]]) |>
+          stringr::str_c(collapse = "") |>
+          stringr::str_replace_all('^\"|\"$', "") |>
+          stringr::str_replace_all('\"', '"') |>
           stringr::str_replace_all("  +", " ")
       }
 

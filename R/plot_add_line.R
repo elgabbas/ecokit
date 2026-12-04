@@ -47,8 +47,10 @@ add_line <- function(at = NULL, outer = FALSE, horizontal = TRUE, ...) {
     ecokit::stop_ctx("at cannot be NULL", at = at)
   }
 
+  # Restore the caller's `xpd` setting on exit
   if (outer) {
-    graphics::par(xpd = TRUE)    #nolint
+    old_par <- graphics::par(xpd = TRUE)    #nolint
+    on.exit(graphics::par(old_par), add = TRUE)    #nolint
   }
 
   if (horizontal) {
@@ -57,7 +59,5 @@ add_line <- function(at = NULL, outer = FALSE, horizontal = TRUE, ...) {
     graphics::abline(v = graphics::grconvertX(at, "npc"), ...)
   }
 
-  if (outer) {
-    graphics::par(xpd = FALSE)    #nolint
-  }
+  invisible(NULL)
 }

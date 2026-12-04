@@ -63,11 +63,11 @@ load_packages(terra)
 
 f <- system.file("ex/elev.tif", package = "terra")
 
-file_extension(f)                         # "tif"
+file_extension(f)
 
-file_size(f)                              # "7.8 KiB"
+file_size(f)
 
-file_type(f)                              # e.g., "TIFF image data ..."
+file_type(f)
 }
 \author{
 Ahmed El-Gabbas

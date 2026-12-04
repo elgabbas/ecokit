@@ -14,8 +14,9 @@
 #' @export
 #' @name integer_breaks
 #' @return A function that takes a numeric vector `x` and returns a vector of
-#'   integer breaks for the axis, with the names attribute set to the break
-#'   labels.
+#'   unique integer breaks for the axis, with the names attribute set to the
+#'   break labels. For narrow ranges, fewer breaks than `n_breaks` may be
+#'   returned.
 #' @details The source of the function is available on this
 #'   [link](https://joshuacook.netlify.app/post/integer-values-ggplot-axis/).
 #' @examples
@@ -28,11 +29,10 @@
 #'   ggplot2::scale_x_continuous(breaks = integer_breaks(5))
 
 integer_breaks <- function(n_breaks = 5L, ...) {
-
   fxn <- function(x) {
     breaks <- floor(pretty(x, n_breaks, ...))
     names(breaks) <- attr(breaks, "labels")
-    breaks
+    breaks[!duplicated(breaks)]
   }
 
   fxn

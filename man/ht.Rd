@@ -41,7 +41,7 @@ ht(1:100)
 ht(letters)
 
 colour_vect <- colours()
-colour_vect <- seq_along(colour_vect) \%>\%
+colour_vect <- seq_along(colour_vect) |>
   stats::setNames(paste0("colour:", colour_vect))
 head(colour_vect)
 ht(colour_vect)

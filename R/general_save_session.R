@@ -11,11 +11,16 @@
 #' @param out_directory Character. Directory path where the `.RData` file is
 #'   saved. Defaults to the current working directory [base::getwd()].
 #' @param exclude_objects Character vector. Names of objects to exclude from
-#'   saving. Defaults to `NULL`.
+#'   saving. Defaults to `NULL`. Objects named `Grid_10_sf_s`,
+#'   `Grid_10_Raster`, `Bound_sf_Eur_s` and `Bound_sf_Eur` are always
+#'   excluded.
 #' @param prefix Character. Prefix for the saved file name. Defaults to `"S"`.
 #' @return A tibble with columns `object` (object names) and `size` (size in MB,
 #'   rounded to 1 decimal place) for the saved objects, sorted by size in
 #'   descending order.
+#' @details `terra` objects (`SpatRaster`, `SpatVector`, `SpatRasterDataset`,
+#'   `SpatRasterCollection` and `SpatExtent`) are packed with [terra::wrap()]
+#'   before saving, so that they can be restored with [terra::unwrap()].
 #' @export
 #' @name save_session
 #' @examples
@@ -48,8 +53,8 @@
 #'
 #' setdiff(
 #'   ls(.GlobalEnv),
-#'   c(result$object, "saved_file", "result", "saved_objects", "temp_dir")) %>%
-#'   purrr::map(~ stats::setNames(class(get(.x, envir = .GlobalEnv)), .x)) %>%
+#'   c(result$object, "saved_file", "result", "saved_objects", "temp_dir")) |>
+#'   purrr::map(\(x) stats::setNames(class(get(x, envir = .GlobalEnv)), x)) |>
 #'   unlist()
 #'
 #' # Clean up
@@ -90,16 +95,16 @@ save_session <- function(
   # Get all objects from the global environment
   all_objects <- ls(envir = .GlobalEnv)
 
-  valid_objects <- tibble::tibble(object = all_objects) %>%
+  valid_objects <- tibble::tibble(object = all_objects) |>
     dplyr::mutate(
       class = purrr::map_chr(
         .x = object,
-        .f = ~ {
-          obj <- get(.x, envir = .GlobalEnv)
+        .f = function(x) {
+          obj <- get(x, envir = .GlobalEnv)
           if (typeof(obj) == "function") "function" else class(obj)[1L]
         }
-      )) %>%
-    dplyr::filter(class != "function", !(object %in% exclude_objects)) %>%
+      )) |>
+    dplyr::filter(class != "function", !(object %in% exclude_objects)) |>
     dplyr::pull(object)
 
   # Handle empty case
@@ -108,23 +113,26 @@ save_session <- function(
     return(tibble::tibble(object = character(), size = numeric()))
   }
 
-  # Wrap SpatRaster objects and prepare the list
+  # Wrap terra objects, which hold pointers that cannot be saved, and prepare
+  # the list
+  terra_classes <- c(
+    "SpatRaster", "SpatVector", "SpatRasterDataset", "SpatRasterCollection",
+    "SpatExtent")
   object_list <- purrr::map(
     .x = valid_objects,
-    .f = ~ {
-      obj <- get(.x, envir = .GlobalEnv)
-      if (inherits(obj, "SpatRaster")) {
+    .f = function(x) {
+      obj <- get(x, envir = .GlobalEnv)
+      if (inherits(obj, terra_classes)) {
         suppressWarnings(terra::wrap(obj))
       } else {
         obj
       }
-    }) %>%
+    }) |>
     stats::setNames(valid_objects)
 
   # Generate timestamped file name
-  timestamp <- lubridate::now(tzone = "CET") %>%
-    format("%Y%m%d_%H%M") %>%
-    paste0(prefix, "_", .)
+  timestamp <- paste0(
+    prefix, "_", format(lubridate::now(tzone = "CET"), "%Y%m%d_%H%M"))
   out_path <- fs::path(out_directory, timestamp, ext = "RData")
 
   # Save named list of objects to RData file
@@ -136,8 +144,8 @@ save_session <- function(
   # Calculate object sizes and return summary
   output <- tibble::tibble(
     object = names(object_list),
-    size = purrr::map_dbl(object_list, lobstr::obj_size)) %>%
-    dplyr::mutate(size = round(size / (1024L * 1024L), 1L)) %>%
+    size = purrr::map_dbl(object_list, lobstr::obj_size)) |>
+    dplyr::mutate(size = round(size / (1024L * 1024L), 1L)) |>
     dplyr::arrange(dplyr::desc(size))
 
   return(output)

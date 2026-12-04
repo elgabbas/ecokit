@@ -61,9 +61,9 @@ cat_sep <- function(
   if (cat_red) line_char <- crayon::red(line_char)
   if (sep_lines_before > 0L)  cat(strrep("\n", sep_lines_before), ...)
 
-  paste(rep(line_char, line_char_rep), collapse = "") %>%
-    rep(n_separators) %>%
-    paste(collapse = "\n") %>%
+  paste(rep(line_char, line_char_rep), collapse = "") |>
+    rep(n_separators) |>
+    paste(collapse = "\n") |>
     cat(...)
 
   if (sep_lines_after > 0L)  cat(strrep("\n", sep_lines_after), ...)

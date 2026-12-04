@@ -1,0 +1,10 @@
+test_that("save_session wraps terra vector objects", {
+  skip_if_not_installed("lobstr")
+  dir <- withr::local_tempdir()
+  assign("ecokit_test_vect", terra::vect("POINT (1 2)"), envir = globalenv())
+  withr::defer(rm("ecokit_test_vect", envir = globalenv()))
+  out <- suppressMessages(save_session(dir))
+  expect_true("ecokit_test_vect" %in% out$object)
+  saved <- load_as(list.files(dir, full.names = TRUE))
+  expect_s4_class(saved$ecokit_test_vect, "PackedSpatVector")
+})

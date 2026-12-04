@@ -31,7 +31,7 @@ load_packages(sf, ggplot2, dplyr)
 
 # example data
 (nc <- sf::st_read(
-  dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) \%>\%
+  dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) |>
   dplyr::select(AREA))
 
 # Replace polygon geometry with centroids

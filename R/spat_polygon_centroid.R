@@ -25,7 +25,7 @@
 #'
 #' # example data
 #' (nc <- sf::st_read(
-#'   dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) %>%
+#'   dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) |>
 #'   dplyr::select(AREA))
 #'
 #' # Replace polygon geometry with centroids
@@ -72,7 +72,7 @@ polygon_centroid <- function(
   # Compute centroids and assign geometry
   tryCatch(
     {
-      new_geom <- sf::st_geometry(sf::st_centroid(sf_object)) %>%
+      new_geom <- sf::st_geometry(sf::st_centroid(sf_object)) |>
         suppressWarnings()
     },
     error = function(e) {

@@ -29,13 +29,13 @@ default names for the longitude and latitude columns are "Longitude" and
 }
 \examples{
 c("POINT (11.761 46.286)", "POINT (14.8336 42.0422)",
-  "POINT (16.179999 38.427214)") \%>\%
- purrr::map(text_to_coordinates) \%>\%
+  "POINT (16.179999 38.427214)") |>
+ purrr::map(text_to_coordinates) |>
  dplyr::bind_rows()
 
 c("POINT (11.761 46.286)", "POINT (14.8336 42.0422)",
-  "POINT (16.179999 38.427214)") \%>\%
- purrr::map(text_to_coordinates, name_x = "Long", name_y = "Lat") \%>\%
+  "POINT (16.179999 38.427214)") |>
+ purrr::map(text_to_coordinates, name_x = "Long", name_y = "Lat") |>
  dplyr::bind_rows()
 }
 \author{

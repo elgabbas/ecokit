@@ -18,9 +18,12 @@
 #'   additionally errors if any of the (existing) paths points to a file of
 #'   zero bytes. Ignored when `must_work = FALSE` or when any path refers to a
 #'   directory rather than a file. Default: `FALSE`.
-#' @return A character vector of the same length as `path`, containing absolute,
-#'   tidied paths. Redundant separators, `.` and `..` components, and
-#'   mixed-style slashes are all resolved.
+#' @return A character vector of class `fs_path` (see [fs::path()]) of the same
+#'   length as `path`, containing absolute, tidied paths. A leading `~` is
+#'   expanded as in base R (see [fs::path_expand_r()]). Redundant separators,
+#'   `.` and `..` components, and mixed-style slashes are all resolved. Use
+#'   [base::as.character()] to drop the `fs_path` class, e.g. before
+#'   [base::identical()].
 #' @details
 #'   [base::normalizePath()] behaves inconsistently across platforms when a path
 #'   does not exist: on Windows it attempts to construct an absolute path, while
@@ -92,8 +95,8 @@ normalize_path <- function(path = ".", must_work = FALSE, check_size = FALSE) {
 
   # Normalise paths ------
 
-  out <- fs::path_abs(path) %>%
-    fs::path_tidy()
+  # Expand `~` first: fs::path_abs() treats "~/x" as already absolute
+  out <- fs::path_tidy(fs::path_abs(fs::path_expand_r(path)))
 
   # ..................................................................... ###
 

@@ -19,7 +19,7 @@ The modified \code{SpatRaster} object with the updated CRS.
 \description{
 Sets the coordinate reference system (CRS) of a \code{SpatRaster} object using a
 specified CRS string, designed for use in data processing pipelines (e.g.,
-with \verb{\%>\%}). Wraps \verb{terra::crs<-} to assign a valid CRS, such as an EPSG
+with \verb{|>}). Wraps \verb{terra::crs<-} to assign a valid CRS, such as an EPSG
 code.
 }
 \examples{
@@ -35,6 +35,7 @@ terra::crs(r, describe = TRUE)$code
 
 # Set CRS to EPSG:4326
 (r_modified <- set_raster_crs(r, "epsg:4326"))
+
 terra::crs(r_modified, describe = TRUE)$code
 }
 \author{

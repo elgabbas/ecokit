@@ -52,29 +52,29 @@
 #' # multicore
 #' load_packages_future(pkg_to_load, "multicore")
 #' setdiff(loaded_packages(), pkg_init)
-
 load_packages_future <- function(
-  packages = character(), strategy = "multisession") {
-
-  if (!requireNamespace("parallelly", quietly = TRUE)) {
-    ecokit::stop_ctx(
-      "The `parallelly` package is required for parallel processing.")
-  }
-
+  packages = character(),
+  strategy = "multisession"
+) {
   if (length(packages) > 0L) {
     if (!is.character(packages) || anyNA(packages) || !all(nzchar(packages))) {
       ecokit::stop_ctx(
         paste0(
           "`packages` must be a non-empty character vector of package names ",
-          "without NA or empty strings, or an empty character vector"),
-        packages = packages, length_packages = length(packages))
+          "without NA or empty strings, or an empty character vector"
+        ),
+        packages = packages,
+        length_packages = length(packages)
+      )
     }
     if (!all(grepl("^[a-zA-Z0-9._]+$", packages))) {
       ecokit::stop_ctx(
         paste0(
           "All `packages` must be valid package names (letters, numbers, ",
-          "dots, underscores only)"),
-        invalid_packages = packages[!grepl("^[a-zA-Z0-9._]+$", packages)])
+          "dots, underscores only)"
+        ),
+        invalid_packages = packages[!grepl("^[a-zA-Z0-9._]+$", packages)]
+      )
     }
   }
 
@@ -88,14 +88,17 @@ load_packages_future <- function(
   if (!is.character(strategy) || length(strategy) != 1L || is.na(strategy)) {
     ecokit::stop_ctx(
       "`strategy` must be a single non-NA character string",
-      strategy = strategy, length_strategy = length(strategy))
+      strategy = strategy,
+      length_strategy = length(strategy)
+    )
   }
 
   valid_strategies <- c("sequential", "multisession", "multicore", "cluster")
   if (!strategy %in% valid_strategies) {
     ecokit::stop_ctx(
       paste("`strategy` must be one of:", toString(shQuote(valid_strategies))),
-      strategy = strategy)
+      strategy = strategy
+    )
   }
 
   # Handle strategies

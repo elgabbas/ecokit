@@ -40,7 +40,8 @@
 #' # jpeg
 #' jpeg_path <- fs::path(temp_dir, "valid_image.jpg")
 #' grDevices::jpeg(
-#'   filename = jpeg_path, width = 6, height = 6, units = "cm", res = 200)
+#'   filename = jpeg_path, width = 6, height = 6, units = "cm", res = 200
+#' )
 #' plot(1:10, 1:10, main = "Valid Image")
 #' invisible(grDevices::dev.off())
 #' check_image(jpeg_path)
@@ -48,7 +49,8 @@
 #' # png
 #' png_path <- fs::path(temp_dir, "valid_image.png")
 #' png(
-#'   filename = png_path, width = 6, height = 6, units = "cm", res = 200)
+#'   filename = png_path, width = 6, height = 6, units = "cm", res = 200
+#' )
 #' plot(1:10, 1:10, main = "Valid Image")
 #' invisible(grDevices::dev.off())
 #' check_image(png_path)
@@ -57,7 +59,8 @@
 #' # tiff
 #' tiff_path <- fs::path(temp_dir, "valid_image.tiff")
 #' tiff(
-#'   filename = tiff_path, width = 6, height = 6, units = "cm", res = 200)
+#'   filename = tiff_path, width = 6, height = 6, units = "cm", res = 200
+#' )
 #' plot(1:10, 1:10, main = "Valid Image")
 #' invisible(grDevices::dev.off())
 #' check_image(tiff_path)
@@ -92,6 +95,7 @@
 #' writeLines("This is a text file", text_path)
 #'
 #' check_image(text_path)
+#'
 #' check_image(text_path, warning = FALSE)
 #'
 #' # --------------------------------------------
@@ -107,9 +111,7 @@
 #'
 #' # Clean up
 #' fs::dir_delete(temp_dir)
-
 check_image <- function(file, warning = TRUE) {
-
   # validate file system command
   if (isFALSE(ecokit::check_system_command("file"))) {
     ecokit::stop_ctx("The 'file' command is not available on your system.")
@@ -158,7 +160,9 @@ check_image <- function(file, warning = TRUE) {
     if (warning) {
       warning(
         "The file extension '", ext, "' is not a supported image format ",
-        "(JPEG, PNG, TIFF, PDF).\nFile: ", file, call. = FALSE)
+        "(JPEG, PNG, TIFF, PDF).\nFile: ", file,
+        call. = FALSE
+      )
     }
     return(FALSE)
   }
@@ -175,46 +179,43 @@ check_image <- function(file, warning = TRUE) {
   if (ext %in% c("jpg", "jpeg")) {
     file_status <- stringr::str_detect(file_type_int, "JPEG image data")
     if (file_status) {
-      dims <- file_type_int %>%
-        stringr::str_extract(
-          pattern = "precision \\d+, \\d+x\\d+") %>% #nolint: nonportable_path_lintr
-        stringr::str_remove(
-          pattern = "precision \\d+, ") %>% #nolint: nonportable_path_lintr
-        stringr::str_split("x", simplify = TRUE) %>%
+      dims <- file_type_int |>
+        stringr::str_extract(pattern = "precision \\d+, \\d+x\\d+") |> # nolint: nonportable_path_lintr
+        stringr::str_remove(pattern = "precision \\d+, ") |> # nolint: nonportable_path_lintr
+        stringr::str_split("x", simplify = TRUE) |>
         as.numeric()
       file_status <- all(dims > 0L, na.rm = TRUE)
     }
   } else if (ext == "png") {
     file_status <- stringr::str_detect(file_type_int, "PNG image data")
     if (file_status) {
-      dims <- file_type_int %>%
-        stringr::str_extract(", \\d+ x \\d+") %>% #nolint: nonportable_path_lintr
-        stringr::str_remove(", ") %>%
-        stringr::str_split(" x ", simplify = TRUE) %>%
+      dims <- file_type_int |>
+        stringr::str_extract(", \\d+ x \\d+") |> # nolint: nonportable_path_lintr
+        stringr::str_remove(", ") |>
+        stringr::str_split(" x ", simplify = TRUE) |>
         as.numeric()
       file_status <- all(dims > 0L, na.rm = TRUE)
     }
   } else if (ext %in% c("tif", "tiff")) {
     file_status <- stringr::str_detect(file_type_int, "TIFF image data")
     if (file_status) {
-      dims <- file_type_int %>%
-        stringr::str_extract_all("width=\\d+|height=\\d+") %>%
-        unlist() %>%
-        stringr::str_remove_all("width=|height=") %>%
+      dims <- file_type_int |>
+        stringr::str_extract_all("width=\\d+|height=\\d+") |>
+        unlist() |>
+        stringr::str_remove_all("width=|height=") |>
         as.numeric()
       file_status <- all(dims > 0L, na.rm = TRUE)
     }
   } else if (ext == "pdf") {
     file_status <- stringr::str_detect(file_type_int, "PDF document")
     if (file_status) {
-      pages <- file_type_int %>%
-        stringr::str_extract(", \\d+ page") %>% #nolint: nonportable_path_lintr
-        stringr::str_remove_all(", | page") %>%
+      pages <- file_type_int |>
+        stringr::str_extract(", \\d+ page") |> # nolint: nonportable_path_lintr
+        stringr::str_remove_all(", | page") |>
         as.numeric()
       file_status <- !is.na(pages) && pages > 0L
     }
   }
   # Return file status
   file_status
-
 }

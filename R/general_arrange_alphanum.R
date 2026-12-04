@@ -41,7 +41,7 @@
 #' set.seed(100)
 #' (df <- tidyr::expand_grid(
 #'   v1 = c("A1", "A2", "A10", "A010", "A25"),
-#'   v2 = c("P1", "P2"), v3 = c(10, 5, 1, 15)) %>%
+#'   v2 = c("P1", "P2"), v3 = c(10, 5, 1, 15)) |>
 #'   dplyr::slice_sample(n = 40))
 #'
 #' # sort by v1 (ascending)
@@ -86,10 +86,11 @@ arrange_alphanum <- function(
     data = NULL, ..., desc = FALSE,
     na_last = TRUE, blank_last = FALSE, scientific = TRUE) {
 
-  # Check if data exists in the parent frame and is a dataframe
-  if (!exists(deparse(substitute(data)), envir = parent.frame()) ||
-      !is.data.frame(data)) {
-    ecokit::stop_ctx("The 'data' argument must be a valid dataframe or tibble")
+  # `data` can be any expression returning a data frame, e.g. a function call
+  if (!is.data.frame(data)) {
+    ecokit::stop_ctx(
+      "The 'data' argument must be a valid dataframe or tibble",
+      class_data = class(data))
   }
 
   # Validate that 'desc' is a logical value or vector
@@ -195,7 +196,7 @@ arrange_alphanum <- function(
   data_mutated <- data
 
   # Pre-compute unique values for each column to improve performance
-  unique_vals_list <- lapply(col_names, function(col) unique(data[[col]]))
+  unique_vals_list <- lapply(col_names, \(col) unique(data[[col]]))
 
   # Iteratively add sorting factor columns using purrr::reduce
   data_mutated <- purrr::reduce(
@@ -213,7 +214,7 @@ arrange_alphanum <- function(
       is_desc <- desc[current_col_idx]
 
       # Use dplyr::mutate to add the new factor column to the accumulated data
-      current_data_accumulator %>%
+      current_data_accumulator |>
         dplyr::mutate(
 
           # Create the factor column using dynamic name assignment "!!"

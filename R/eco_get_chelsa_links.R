@@ -42,7 +42,7 @@
 #' # Count the number of files per climate scenario, model, and year
 #' dplyr::count(CHELSA_links, climate_scenario, climate_model, year)
 #'
-#' CHELSA_links %>%
+#' CHELSA_links |>
 #'   dplyr::count(var_name, long_name, unit, scale, offset, explanation)
 #'
 #' ecokit::ht(CHELSA_links)
@@ -55,13 +55,7 @@ get_chelsa_links <- function(
   url <- relative_url <- climate_scenario <- climate_model <- var_name <-
     dir_name <- year <-  NULL
 
-  if (!requireNamespace("httr", quietly = TRUE)) {
-    ecokit::stop_ctx("The `httr` package is required for HTTP requests.")
-  }
-
-  if (!requireNamespace("xml2", quietly = TRUE)) {
-    ecokit::stop_ctx("The `xml2` package is required to read XML files.")
-  }
+  ecokit::check_packages(c("httr2", "xml2"))
 
   # Initialise variables for pagination and retries
 
@@ -77,7 +71,7 @@ get_chelsa_links <- function(
   # Climate models for regex pattern matching
   climate_models <- c(
     "MRI-ESM2-0", "MPI-ESM1-2-HR", "UKESM1-0-LL",
-    "GFDL-ESM4", "IPSL-CM6A-LR") %>%
+    "GFDL-ESM4", "IPSL-CM6A-LR") |>
     # Combine into a single regex pattern
     paste(collapse = "|")
 
@@ -86,7 +80,7 @@ get_chelsa_links <- function(
   vars_to_extract <- c(
     "bio\\d{1,2}", "fcf", "gdgfgd\\d{1,2}", "fgd", "gddlgd\\d{1,2}",
     "gdd\\d{1,2}", "gsl", "gsp", "gst", "kg\\d", "lgd", "ngd\\d{1,2}",
-    "npp", "scd", "swe") %>%
+    "npp", "scd", "swe") |>
     # Combine into a single regex pattern
     paste0(collapse = "|")
   #nolint end
@@ -102,17 +96,19 @@ get_chelsa_links <- function(
         url, "&continuation-token=", utils::URLencode(continuation_token))
     }
 
-    # Send GET request to the CHELSA API
-    response <- httr::GET(url)
+    # Send GET request to the CHELSA API; HTTP errors are handled below
+    response <- httr2::request(url) |>
+      httr2::req_error(is_error = \(resp) FALSE) |>
+      httr2::req_perform()
 
     # Handle HTTP errors with retries
-    if (httr::status_code(response) != 200L) {
+    if (httr2::resp_status(response) != 200L) {
       retry_count <- retry_count + 1L
       if (retry_count > max_retries) {
         # Stop after max retries with error context
         ecokit::stop_ctx(
           paste0("Error after ", max_retries, " retries."),
-          status_code = httr::status_code(response))
+          status_code = httr2::resp_status(response))
       }
       # Pause before retrying to avoid overwhelming the server
       Sys.sleep(1L)
@@ -124,7 +120,7 @@ get_chelsa_links <- function(
     retry_count <- 0L
 
     # Parse XML response with explicit UTF-8 encoding
-    xml_content <- httr::content(response, as = "text", encoding = "UTF-8") %>%
+    xml_content <- httr2::resp_body_string(response, encoding = "UTF-8") |>
       xml2::read_xml()
 
     # Extract namespace information for XML parsing
@@ -133,7 +129,7 @@ get_chelsa_links <- function(
     # Extract file keys from XML using namespace
     keys <- xml2::xml_find_all(
       x = xml_content, xpath = ".//s3:Key",
-      ns = c(s3 = as.character(name_space_info))) %>%
+      ns = c(s3 = as.character(name_space_info))) |>
       xml2::xml_text()
 
     # Append new keys to the collection
@@ -153,7 +149,7 @@ get_chelsa_links <- function(
   }
 
   # Create tibble with file links and extract metadata
-  all_links <- tibble::tibble(url = paste0(base_url, all_keys)) %>%
+  all_links <- tibble::tibble(url = paste0(base_url, all_keys)) |>
     dplyr::mutate(
       # Replace spaces in URLs with %20 for proper encoding
       url = stringr::str_replace_all(url, " ", "%20"),
@@ -162,11 +158,11 @@ get_chelsa_links <- function(
       # Extract file name from URL
       file_name = basename(url),
       # Extract directory path from relative URL
-      dir_name = dirname(relative_url)) %>%
+      dir_name = dirname(relative_url)) |>
     # Filter for climatology files with .tif extension
     dplyr::filter(
       stringr::str_detect(relative_url, "climatologies"),
-      tools::file_ext(url) == "tif") %>%
+      tools::file_ext(url) == "tif") |>
     # Extract metadata from file paths
     dplyr::mutate(
       # Extract climate scenario (e.g., ssp585)
@@ -186,11 +182,11 @@ get_chelsa_links <- function(
         stringr::str_detect(relative_url, "1981-2010") & is.na(climate_model),
         "current", climate_model),
       # Extract variable name
-      var_name = stringr::str_extract(relative_url, vars_to_extract)) %>%
+      var_name = stringr::str_extract(relative_url, vars_to_extract)) |>
     # Filter for valid variables and exclude ssp126 directories
-    dplyr::filter(!is.na(var_name), !endsWith(dir_name, "ssp126")) %>%
+    dplyr::filter(!is.na(var_name), !endsWith(dir_name, "ssp126")) |>
     # Join with `chelsa_var_info` for additional variable details
-    dplyr::left_join(ecokit::chelsa_var_info, by = "var_name") %>%
+    dplyr::left_join(ecokit::chelsa_var_info, by = "var_name") |>
     ecokit::arrange_alphanum(climate_scenario, climate_model, year, var_name)
 
   # Return the final tibble

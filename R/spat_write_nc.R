@@ -70,6 +70,8 @@ write_nc <- function(
 
   # Input Validation -------
 
+  ecokit::check_packages("ncdf4")
+
   ecokit::check_args(args_to_check = "overwrite", args_type = "logical")
   ecokit::check_args(args_to_check = "filename", args_type = "character")
   ecokit::check_args(

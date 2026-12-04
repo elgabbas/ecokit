@@ -28,7 +28,7 @@
 #'
 #' # ---------------------------------------------------
 #'
-#' r <- terra::rast(nrows = 10, ncols = 10, nlyrs = 4, vals = 1) %>%
+#' r <- terra::rast(nrows = 10, ncols = 10, nlyrs = 4, vals = 1) |>
 #'    stats::setNames(c("layer10", "layer2", "layer10", "layer1"))
 #' r
 #'
@@ -44,6 +44,8 @@ sort_raster_layers <- function(r) {
   if (terra::nlyr(r) <= 1L) {
     return(r)
   }
+
+  ecokit::check_packages("gtools")
 
   layer_names <- names(r)
   duplicated_names <- unique(layer_names[duplicated(layer_names)])

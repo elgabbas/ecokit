@@ -111,8 +111,8 @@ raster_dims_km <- function(r, exclude_na = FALSE, warning = TRUE) {
     if (terra::nlyr(r) > 1L) {
       if (warning) {
         warning(
-          "`exclude_na = TRUE` with multi-layer rasters: NA check is done on",
-          " all layers combined (cell is non-NA if any layer is non-NA).",
+          "`exclude_na = TRUE` with multi-layer rasters: only the first ",
+          "layer is used to find rows and columns that are completely NA.",
           call. = FALSE)
       }
       r <- r[[1L]]
@@ -177,11 +177,13 @@ raster_dims_km <- function(r, exclude_na = FALSE, warning = TRUE) {
 
   # Assemble result as a tibble -------
   if (exclude_na) {
-    r_matrix <- as.matrix(r, wide = TRUE) %>%
-      as.data.frame() %>%
-      tibble::tibble() %>%
-      dplyr::select(tidyselect::where(~!all(is.na(.)))) %>%
-      dplyr::filter(!apply(., 1L, function(x) all(is.na(x))))
+    # drop columns, then rows, that are completely NA
+    r_matrix <- as.matrix(r, wide = TRUE) |>
+      as.data.frame() |>
+      tibble::tibble() |>
+      dplyr::select(tidyselect::where(\(x) !all(is.na(x))))
+    r_matrix <- dplyr::filter(
+      r_matrix, !apply(r_matrix, 1L, \(x) all(is.na(x))))
 
     tibble::tibble(
       ncol = ncol(r), nrow = nrow(r),

@@ -41,18 +41,22 @@ letters/digits/underscores
 valid_env <- fs::file_temp(ext = ".env")
 writeLines(
   c("DB_HOST=localhost", "DB_PORT=5432", "# Comment", "API_KEY='abc123'"),
-  valid_env)
-check_env_file(valid_env)  # Returns TRUE
+  valid_env
+)
+
+check_env_file(valid_env)
 
 # Invalid .env file
 invalid_env <- fs::file_temp(ext = ".env")
 
 writeLines(
   c(
-   "DB_HOST=localhost", "INVALID KEY=value",
-   "DB_HOST=duplicate"),
- invalid_env)
-check_env_file(invalid_env)  # Returns FALSE
+    "DB_HOST=localhost", "INVALID KEY=value",
+    "DB_HOST=duplicate"
+  ),
+  invalid_env
+)
+check_env_file(invalid_env) # Returns FALSE
 }
 \author{
 Ahmed El-Gabbas

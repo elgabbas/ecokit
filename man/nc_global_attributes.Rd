@@ -7,11 +7,13 @@
 nc_global_attributes(nc = NULL)
 }
 \arguments{
-\item{nc}{Character. Path to the \code{NetCDF} file. If
-\code{NULL}, the function will stop with an error message.}
+\item{nc}{Character. Path to a \code{NetCDF} file in NetCDF-3 (classic) or
+NetCDF-4 format, whatever its extension. If \code{NULL}, the function will
+stop with an error message.}
 }
 \value{
-A character vector where each element is a global attribute.
+A character vector where each element is a global attribute, written
+as \code{name=value}. Attributes with several values are separated by \code{", "}.
 }
 \description{
 This function opens a \code{NetCDF} file, extracts all global attributes, and

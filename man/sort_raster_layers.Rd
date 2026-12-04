@@ -39,7 +39,7 @@ names(r2)
 
 # ---------------------------------------------------
 
-r <- terra::rast(nrows = 10, ncols = 10, nlyrs = 4, vals = 1) \%>\%
+r <- terra::rast(nrows = 10, ncols = 10, nlyrs = 4, vals = 1) |>
    stats::setNames(c("layer10", "layer2", "layer10", "layer1"))
 r
 

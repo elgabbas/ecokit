@@ -33,8 +33,8 @@ directory, with an option to overwrite existing files.
 load_packages(dplyr, fs)
 
 # split iris data by species name
-iris2 <- iris \%>\%
-  tibble::tibble() \%>\%
+iris2 <- iris |>
+  tibble::tibble() |>
   split(~Species)
 
 str(iris2, 1)

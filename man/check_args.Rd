@@ -4,7 +4,14 @@
 \alias{check_args}
 \title{Check function arguments for specific types}
 \usage{
-check_args(args_to_check = NULL, args_type = NULL, arg_length = 1L, ...)
+check_args(
+  args_to_check = NULL,
+  args_type = NULL,
+  arg_length = 1L,
+  ...,
+  allow_na = TRUE,
+  call = rlang::caller_env()
+)
 }
 \arguments{
 \item{args_to_check}{Character vector. Names of the arguments to be checked.}
@@ -16,11 +23,18 @@ of "character", "logical", or "numeric".}
 \code{args_to_check}. Default is 1L.}
 
 \item{...}{Additional arguments passed to \link{stop_ctx}.}
+
+\item{allow_na}{Logical. If \code{FALSE}, arguments containing \code{NA} values are
+rejected. Default is \code{TRUE} for backward compatibility.}
+
+\item{call}{The environment whose call is reported in error messages.
+Defaults to the caller of \code{check_args()}, i.e. the function whose
+arguments are being checked.}
 }
 \value{
 The function does not return a value but will stop execution and
-throw an error if any of the specified arguments do not match the expected
-type.
+throw an error if any of the specified arguments are missing, \code{NULL}, of
+the wrong length, or do not match the expected type.
 }
 \description{
 This function checks if the specified arguments of a function match the
@@ -45,6 +59,12 @@ f2 <- function(x = "AA", y = "BB", z = 1) {
   args_to_check = c("x", "y"), args_type = "character", arg_length = c(3, 2))
 }
 f2(x = c("X1", "x2", "x3"), y = c("20", "30"))
+
+# Reject NA values
+f3 <- function(flag = NA) {
+  check_args(args_to_check = "flag", args_type = "logical", allow_na = FALSE)
+}
+try(f3())
 }
 \author{
 Ahmed El-Gabbas

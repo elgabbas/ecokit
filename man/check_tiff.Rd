@@ -17,8 +17,10 @@ file does not exist.}
 \value{
 Logical; returns \code{TRUE} if the TIFF file is not corrupted (i.e., the
 file exists, can be described with a "Driver" in its metadata, has values,
-and its data can be read without errors or warnings), and \code{FALSE}
-otherwise.
+and its first, middle and last rows can be read without errors or warnings
+that indicate corrupted data, such as \code{TIFFFillStrip} or \code{IReadBlock}
+messages), and \code{FALSE} otherwise. Other warnings, e.g. about unknown TIFF
+tags, do not make a file invalid.
 }
 \description{
 This function checks if the provided tiff file is corrupted by attempting to

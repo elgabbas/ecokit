@@ -78,14 +78,14 @@ sf_add_coords <- function(
   column_names <- names(sf_object)
 
   # Ensure suffix starts with a single underscore
-  suffix <- ifelse(startsWith(suffix, "_"), suffix, paste0("_", suffix)) %>%
+  suffix <- ifelse(startsWith(suffix, "_"), suffix, paste0("_", suffix)) |>
     stringr::str_replace_all("__+", "_")
 
   # Coordinate Extraction
   # extract the coordinates from the sf object and converts them into a tibble,
   # naming the columns according to name_x and name_y
-  coordinates <- sf::st_coordinates(sf_object) %>%
-    tibble::as_tibble() %>%
+  coordinates <- sf::st_coordinates(sf_object) |>
+    tibble::as_tibble() |>
     stats::setNames(c(name_x, name_y))
 
   # Column Name Check
@@ -105,7 +105,7 @@ sf_add_coords <- function(
         "long/lat column names already exist in the data: ",
         suffix, " is used as suffix",
         call. = FALSE)
-      coordinates <- coordinates %>%
+      coordinates <- coordinates |>
         stats::setNames(c(paste0(name_x, suffix), paste0(name_y, suffix)))
     }
   } else {

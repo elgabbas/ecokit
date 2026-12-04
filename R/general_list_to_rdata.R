@@ -26,8 +26,8 @@
 #' load_packages(dplyr, fs)
 #'
 #' # split iris data by species name
-#' iris2 <- iris %>%
-#'   tibble::tibble() %>%
+#' iris2 <- iris |>
+#'   tibble::tibble() |>
 #'   split(~Species)
 #'
 #' str(iris2, 1)
@@ -95,7 +95,7 @@ list_to_rdata <- function(
       # overwritten.
       if (fs::file_exists(file) && isFALSE(overwrite)) {
         stringr::str_glue(
-          "\n\nFile: {file} already exists. No files were created.") %>%
+          "\n\nFile: {file} already exists. No files were created.") |>
           ecokit::cat_time()
       } else {
         # If the file does not exist or overwrite is TRUE, saves the list

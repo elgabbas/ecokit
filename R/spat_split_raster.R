@@ -56,9 +56,9 @@
 #' # plotting
 #' plot_df <- purrr::map_dfr(
 #'   .x = seq_len(length(logo_split)),
-#'   .f = ~ {
-#'   as.data.frame(logo_split[[.x]], xy = TRUE) %>%
-#'     dplyr::mutate(tile = .x)
+#'   .f = function(x) {
+#'     as.data.frame(logo_split[[x]], xy = TRUE) |>
+#'       dplyr::mutate(tile = x)
 #'   })
 #'
 #' ggplot2::ggplot() +
@@ -93,13 +93,13 @@
 #' # plotting
 #' ext_rect <- purrr::map_dfr(
 #'   .x = seq_len(length(logo_extents)),
-#'   .f = ~ {
-#'       ext <- logo_extents[[.x]]
-#'       data.frame(
-#'           xmin = ext@xmin, xmax = ext@xmax,
-#'           ymin = ext@ymin, ymax = ext@ymax,
-#'           tile = .x, color = colors()[.x])
-#'    })
+#'   .f = function(x) {
+#'     ext <- logo_extents[[x]]
+#'     data.frame(
+#'       xmin = ext@xmin, xmax = ext@xmax,
+#'       ymin = ext@ymin, ymax = ext@ymax,
+#'       tile = x, color = colors()[x])
+#'   })
 #' ggplot2::ggplot() +
 #'   ggplot2::geom_raster(
 #'     data = as.data.frame(logo, xy = TRUE),
@@ -154,7 +154,9 @@ split_raster <- function(
   }
 
   if (plot) {
-    graphics::par(mfrow = c(n_rows, n_columns))    #nolint
+    # Restore the caller's layout on exit
+    old_par <- graphics::par(mfrow = c(n_rows, n_columns))    #nolint
+    on.exit(graphics::par(old_par), add = TRUE)    #nolint
     for (i in seq_along(r_list)) {
       raster::plot(
         r_list[[i]], axes = FALSE, legend = FALSE, bty = "n",  box = FALSE)

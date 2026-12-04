@@ -133,8 +133,10 @@ export(write_nc)
 export(zenodo_download_file)
 export(zenodo_file_list)
 importFrom(magrittr,"%>%")
-importFrom(rlang,"!!!")
-importFrom(rlang,"!!")
-importFrom(rlang,"%||%")
-importFrom(rlang,":=")
-importFrom(rlang,.data)
+importFrom(rlang,
+  "!!!",
+  "!!",
+  "%||%",
+  ":=",
+  .data
+)

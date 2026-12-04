@@ -103,7 +103,7 @@ find_capital_names <- function(
         directories_anywhere_in_path = character()))
   }
 
-  paths_tbl <- tibble::tibble(path = as.character(all_paths)) %>%
+  paths_tbl <- tibble::tibble(path = as.character(all_paths)) |>
     dplyr::mutate(
       relative_path = fs::path_rel(path, start = root_path),
       name = fs::path_file(path),
@@ -128,7 +128,7 @@ find_capital_names <- function(
 
     extension <- sub("^\\.", "", extension)
 
-    files_tbl <- files_tbl %>%
+    files_tbl <- files_tbl |>
       dplyr::filter(
         stringr::str_detect(
           string = name,
@@ -143,7 +143,7 @@ find_capital_names <- function(
 
     exclude_extension <- sub("^\\.", "", exclude_extension)
 
-    files_tbl <- files_tbl %>%
+    files_tbl <- files_tbl |>
       dplyr::filter(
         !stringr::str_detect(
           string = name,
@@ -164,14 +164,14 @@ find_capital_names <- function(
   path_column <- if (full_paths) "path" else "relative_path"
 
 
-  l_files <- files_caps %>%
-    dplyr::pull(path_column) %>%
+  l_files <- files_caps |>
+    dplyr::pull(path_column) |>
     sort()
-  l_directories <- dirs_caps %>%
-    dplyr::pull(path_column) %>%
+  l_directories <- dirs_caps |>
+    dplyr::pull(path_column) |>
     sort()
-  l_directories_anywhere_in_path <- dirs_caps_anywhere %>%
-    dplyr::pull(path_column) %>%
+  l_directories_anywhere_in_path <- dirs_caps_anywhere |>
+    dplyr::pull(path_column) |>
     sort()
 
   list(
