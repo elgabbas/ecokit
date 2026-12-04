@@ -63,9 +63,12 @@ validate_slurm_ram(x)
 ## Details
 
 - `is_integer()`: checks whether `x` is a single positive whole-number
-  value (e.g. `5`, `5L`, `5.0`). Returns `FALSE` for non-scalars, `NA`,
-  zero, negative, non-integer, or non-numeric values (without erroring),
-  but throws an error if `x` is `NULL`.
+  value (e.g. `5`, `5L`, `5.0`, `3e9`). Returns `FALSE` for non-scalars,
+  `NA`, infinite, zero, negative, non-integer, or non-numeric values
+  (without erroring), but throws an error if `x` is `NULL`. Not to be
+  confused with
+  [`rlang::is_integer()`](https://rlang.r-lib.org/reference/type-predicates.html),
+  which checks the storage type.
 
 - `validate_n_cores()`: validates a requested core count `x`. Must be a
   positive integer scalar (checked via `is_integer()`; otherwise
@@ -80,8 +83,11 @@ validate_slurm_ram(x)
 - `validate_slurm_runtime()`: validates a SLURM `--time` string `x`.
   Accepted formats follow SLURM conventions: `"minutes"`,
   `"minutes:seconds"`, `"hours:minutes:seconds"`, `"days-hours"`,
-  `"days-hours:minutes"`, or `"days-hours:minutes:seconds"`, with hours
-  `00`-`23` and minutes/seconds `00`-`59`.
+  `"days-hours:minutes"`, or `"days-hours:minutes:seconds"`, with
+  minutes and seconds `00`-`59`. Hours are limited to `0`-`23` only
+  after a `days-` prefix (e.g. `"72:00:00"` is valid). Note that
+  `warning = TRUE` (the default) means an invalid value raises an
+  *error*; `warning = FALSE` downgrades it to a warning.
 
 - `validate_slurm_ram()`: validates a SLURM `--mem` string `x`. Must be
   a positive integer immediately followed by an uppercase unit: `K`,
@@ -141,8 +147,14 @@ if (FALSE) { # \dontrun{
 # validate_slurm_runtime ----
 validate_slurm_runtime("30")
 #> [1] "30"
+validate_slurm_runtime("90:00")
+#> [1] "90:00"
 validate_slurm_runtime("2:00:00")
 #> [1] "2:00:00"
+validate_slurm_runtime("72:00:00")
+#> [1] "72:00:00"
+validate_slurm_runtime("5-12")
+#> [1] "5-12"
 validate_slurm_runtime("0-12:00:00")
 #> [1] "0-12:00:00"
 validate_slurm_runtime("5-23:59")

@@ -49,14 +49,14 @@ check_feather(file, warning = TRUE, timeout = 120L)
   integer. See [qs2::qs_read](https://rdrr.io/pkg/qs2/man/qs_read.html)
   for more details. If it exceeds
   [`parallelly::availableCores()`](https://parallelly.futureverse.org/reference/availableCores.html),
-  it is silently clamped to the number of available cores (with a
-  warning); see
+  it is clamped to the number of available cores (with a warning); see
   [`validate_n_cores()`](https://elgabbas.github.io/ecokit/reference/validators.md).
 
 - timeout:
 
-  Integer. Maximum time in seconds allowed for the file-loading attempt
-  (per file) before it is treated as a failure. Default `120L`.
+  Integer. Intended maximum time in seconds for loading a file. Must be
+  a positive integer. Currently validated but not enforced; kept for
+  backward compatibility.
 
 ## Value
 
@@ -75,16 +75,22 @@ returns `FALSE`. Supported file types:
   [qs2::qs_read](https://rdrr.io/pkg/qs2/man/qs_read.html)
 
 - **rds**: Checked with `check_rds()`, read using
-  [readRDS](https://rdrr.io/r/base/readRDS.html)
+  [load_as](https://elgabbas.github.io/ecokit/reference/load_as.md)
+  (i.e. [base::readRDS](https://rdrr.io/r/base/readRDS.html))
 
 - **feather**: Checked with `check_feather()`, read using
-  [arrow::read_feather](https://arrow.apache.org/docs/r/reference/read_feather.html)
+  [arrow::read_ipc_file](https://arrow.apache.org/docs/r/reference/read_ipc_file.html)
+
+  `check_data()` treats any warning raised while loading a file as a
+  failure, and retries a failed load up to five times, as loading can
+  fail transiently on network file systems. With `warning = TRUE`, a
+  single warning is issued for each file that still fails.
 
   For `feather` files specifically, a lightweight, pure-R check of the
   Arrow IPC file-format magic bytes (`"ARROW1"` at the start and end of
   the file) is performed first. This is fast, allocates no native
   memory, and filters out most corrupted files before
-  [`arrow::read_feather`](https://arrow.apache.org/docs/r/reference/read_feather.html)
+  [`arrow::read_ipc_file`](https://arrow.apache.org/docs/r/reference/read_ipc_file.html)
   is ever called.
 
 ## Author
@@ -115,13 +121,15 @@ check_rdata(rdata_file)
 # Invalid RData file (corrupted)
 bad_rdata <- fs::path(temp_dir, "invalid.Rdata")
 writeLines("not an RData file", bad_rdata)
+
 check_rdata(bad_rdata)
 #> Warning: file ‘invalid.Rdata’ has magic number 'not a'
 #>   Use of save versions prior to 2 is deprecated
 #> Warning: Failed to load RData file: 
-#> /tmp/RtmpyqWmvT/load_multiple/invalid.Rdata
+#> /tmp/RtmpXaa7wB/load_multiple/invalid.Rdata
 #>   Reason: bad restore file magic number (file may be corrupted) -- no data loaded
 #> [1] FALSE
+
 check_rdata(bad_rdata, warning = FALSE)
 #> Warning: file ‘invalid.Rdata’ has magic number 'not a'
 #>   Use of save versions prior to 2 is deprecated
@@ -142,9 +150,10 @@ bad_qs <- fs::path(temp_dir, "invalid.qs2")
 writeLines("not a qs2 file", bad_qs)
 check_qs(bad_qs, n_threads = 1L)
 #> Warning: Failed to load qs2 file: 
-#> /tmp/RtmpyqWmvT/load_multiple/invalid.qs2
+#> /tmp/RtmpXaa7wB/load_multiple/invalid.qs2
 #>   Reason: Unknown file format detected
 #> [1] FALSE
+
 check_qs(bad_qs, n_threads = 1L, warning = FALSE)
 #> [1] FALSE
 
@@ -163,9 +172,10 @@ bad_rds <- fs::path(temp_dir, "invalid.rds")
 writeLines("not an rds file", bad_rds)
 check_rds(bad_rds)
 #> Warning: Failed to load rds file: 
-#> /tmp/RtmpyqWmvT/load_multiple/invalid.rds
+#> /tmp/RtmpXaa7wB/load_multiple/invalid.rds
 #>   Reason: unknown input format
 #> [1] FALSE
+
 check_rds(bad_rds, warning = FALSE)
 #> [1] FALSE
 
@@ -175,7 +185,7 @@ check_rds(bad_rds, warning = FALSE)
 
 # Valid feather file
 feather_file <- fs::path(temp_dir, "valid.feather")
-arrow::write_feather(data, feather_file)
+arrow::write_ipc_file(x = data, sink = feather_file)
 check_feather(feather_file)
 #> [1] TRUE
 
@@ -183,8 +193,9 @@ check_feather(feather_file)
 bad_feather <- fs::path(temp_dir, "invalid.feather")
 writeLines("not a feather file", bad_feather)
 check_feather(bad_feather)
-#> Warning: Failed to load feather file: /tmp/RtmpyqWmvT/load_multiple/invalid.feather
+#> Warning: Failed to load feather file: /tmp/RtmpXaa7wB/load_multiple/invalid.feather
 #> [1] FALSE
+
 check_feather(bad_feather, warning = FALSE)
 #> [1] FALSE
 
@@ -202,15 +213,24 @@ check_data("nonexistent.rds")
 
 all_files <- c(
   rdata_file, bad_rdata, qs_file, bad_qs, rds_file, bad_rds,
-  feather_file, bad_feather)
+  feather_file, bad_feather
+)
 
 check_data(all_files)
+#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.Rdata
+#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.qs2
+#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.rds
+#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.feather
 #> [1] FALSE
 
 check_data(all_files, warning = FALSE)
 #> [1] FALSE
 
 check_data(all_files, all_okay = FALSE)
+#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.Rdata
+#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.qs2
+#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.rds
+#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.feather
 #> [1]  TRUE FALSE  TRUE FALSE  TRUE FALSE  TRUE FALSE
 
 check_data(all_files, all_okay = FALSE, warning = FALSE)

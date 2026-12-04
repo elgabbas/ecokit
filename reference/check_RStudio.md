@@ -32,5 +32,5 @@ Ahmed El-Gabbas
 
 ``` r
 check_rstudio()
-#> Not called from RStudio. The most recent version of RStudio is 2026.07.1.147.
+#> Not called from RStudio. The latest available version is v2026.11.1.
 ```

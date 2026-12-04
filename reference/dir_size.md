@@ -37,9 +37,10 @@ a numeric value representing the directory size in bytes.
 The function uses
 [`fs::dir_info()`](https://fs.r-lib.org/reference/dir_ls.html) to
 recursively calculate the total size of all files in the specified
-directory. It handles edge cases such as: non-existent directories,
-invalid or inaccessible paths, empty directories, and cross-platform
-path normalization.
+directory. Only regular files are counted; the size of the directory
+entries themselves (e.g. 4 KB per directory on Linux) is not. It handles
+edge cases such as: non-existent directories, invalid or inaccessible
+paths, empty directories, and cross-platform path normalization.
 
 ## Author
 
@@ -50,13 +51,13 @@ Ahmed El-Gabbas
 ``` r
 # Calculate the size of the current working directory (recursive)
 dir_size(".", human_readable = TRUE)      # human-readable format
-#> [1] "1.79 MB"
+#> [1] "1.81 MB"
 
 dir_size(".", human_readable = FALSE)     # size in bytes
-#> [1] 1872837
+#> [1] 1894041
 
 dir_size(".", recursive = FALSE)          # non-recursive size calculation
-#> [1] "1.72 MB"
+#> [1] "1.74 MB"
 
 if (FALSE) { # \dontrun{
   # create temporary directory containing large files and subdirectories

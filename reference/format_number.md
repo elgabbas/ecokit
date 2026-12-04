@@ -2,7 +2,7 @@
 
 Format numeric input using a specified thousands separator and
 optionally apply crayon styling (`blue`, `red`, `underline`, `bold`). If
-multiple numbers are provided they are formatted individually then
+multiple numbers are provided they are formatted without padding, then
 collapsed into a single comma-separated string.
 
 ## Usage
@@ -70,12 +70,12 @@ Input validation performed by the function:
 - `blue` and `red` cannot both be `TRUE` (mutually exclusive).
 
   The function first formats numbers using
-  `format(..., big.mark = big_mark)`, which returns a character vector.
-  If the numeric input has length greater than one, it collapses the
-  formatted values into a single string using
-  [`toString()`](https://rdrr.io/r/base/toString.html). Finally, the
-  selected `crayon` styles are applied in sequence (`blue`, `red`,
-  `underline`, `bold`) to the resulting character value.
+  `format(..., big.mark = big_mark, scientific = FALSE, trim = TRUE)`,
+  which returns a character vector. If the numeric input has length
+  greater than one, it collapses the formatted values into a single
+  string using [`toString()`](https://rdrr.io/r/base/toString.html).
+  Finally, the selected `crayon` styles are applied in sequence (`blue`,
+  `red`, `underline`, `bold`) to the resulting character value.
 
 ## Author
 
@@ -90,7 +90,7 @@ cat(format_number(1234567))
 
 # Multiple numbers collapsed to a single string
 cat(format_number(c(1000, 2000000)))
-#>     1,000, 2,000,000
+#> 1,000, 2,000,000
 
 # Use a space as the thousands separator and apply red + bold
 cat(

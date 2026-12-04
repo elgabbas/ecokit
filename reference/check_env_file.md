@@ -60,8 +60,10 @@ Ahmed El-Gabbas
 valid_env <- fs::file_temp(ext = ".env")
 writeLines(
   c("DB_HOST=localhost", "DB_PORT=5432", "# Comment", "API_KEY='abc123'"),
-  valid_env)
-check_env_file(valid_env)  # Returns TRUE
+  valid_env
+)
+
+check_env_file(valid_env)
 #> [1] TRUE
 
 # Invalid .env file
@@ -69,10 +71,12 @@ invalid_env <- fs::file_temp(ext = ".env")
 
 writeLines(
   c(
-   "DB_HOST=localhost", "INVALID KEY=value",
-   "DB_HOST=duplicate"),
- invalid_env)
-check_env_file(invalid_env)  # Returns FALSE
+    "DB_HOST=localhost", "INVALID KEY=value",
+    "DB_HOST=duplicate"
+  ),
+  invalid_env
+)
+check_env_file(invalid_env) # Returns FALSE
 #> Warning: Invalid variable definition(s): INVALID KEY=value
 #> Warning: Duplicate variable names: DB_HOST
 #> [1] FALSE

@@ -30,8 +30,10 @@ check_tiff(x = NULL, warning = TRUE)
 
 Logical; returns `TRUE` if the TIFF file is not corrupted (i.e., the
 file exists, can be described with a "Driver" in its metadata, has
-values, and its data can be read without errors or warnings), and
-`FALSE` otherwise.
+values, and its first, middle and last rows can be read without errors
+or warnings that indicate corrupted data, such as `TIFFFillStrip` or
+`IReadBlock` messages), and `FALSE` otherwise. Other warnings, e.g.
+about unknown TIFF tags, do not make a file invalid.
 
 ## Author
 
@@ -48,7 +50,7 @@ check_tiff(x = f)
 
 # a temp file ends with .tif (not a valid tiff file)
 (temp_file <- tempfile(fileext = ".tif"))
-#> [1] "/tmp/RtmpyqWmvT/file22443186defb.tif"
+#> [1] "/tmp/RtmpXaa7wB/file28ac4ee39e2d.tif"
 fs::file_create(temp_file)
 check_tiff(x = temp_file)
 #> [1] FALSE

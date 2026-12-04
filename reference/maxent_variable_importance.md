@@ -50,12 +50,12 @@ if (dismo::maxent(silent = TRUE)) {
   predictors <- list.files(
     path = fs::path(
       system.file(package = "dismo"), "ex"),
-    pattern = "grd", full.names = TRUE) %>%
+    pattern = "grd", full.names = TRUE) |>
     raster::stack()
 
   occurence <- fs::path(
-    system.file(package = "dismo"), "ex", "bradypus.csv") %>%
-    read.table(header = TRUE, sep = ",") %>%
+    system.file(package = "dismo"), "ex", "bradypus.csv") |>
+    read.table(header = TRUE, sep = ",") |>
     dplyr::select(-1)
   # fit model, biome is a categorical variable
   me <- maxent(predictors, occurence, factors='biome')
@@ -65,13 +65,13 @@ if (dismo::maxent(silent = TRUE)) {
 #> # A tibble: 9 × 3
 #>   variable percent_contribution permutation_importance
 #>   <chr>                   <dbl>                  <dbl>
-#> 1 bio1                    2.89                    3.32
-#> 2 bio12                   1.69                   13.5 
-#> 3 bio16                  10.1                     1.45
-#> 4 bio17                   3.57                    2.55
-#> 5 bio5                    3.53                    3.90
-#> 6 bio6                    3.00                    3.64
-#> 7 bio7                   28.2                    57.5 
-#> 8 bio8                    0.303                   2.45
-#> 9 biome                  46.8                    11.7 
+#> 1 bio1                    2.89                    3.98
+#> 2 bio12                   1.69                   16.1 
+#> 3 bio16                  10.1                     3.38
+#> 4 bio17                   3.57                    2.83
+#> 5 bio5                    3.53                    5.28
+#> 6 bio6                    3.00                    3.31
+#> 7 bio7                   28.2                    54.0 
+#> 8 bio8                    0.303                   3.91
+#> 9 biome                  46.8                     7.20
 ```

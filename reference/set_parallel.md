@@ -22,8 +22,9 @@ set_parallel(
 
 - n_cores:
 
-  Integer. Number of cores to use. If `NULL`, defaults to sequential
-  mode. Default is `1`.
+  Integer. Number of cores to use. If `NULL` or less than 1, sequential
+  mode is used. Values above the number of available cores are reduced
+  to it. Default is `1`.
 
 - strategy:
 
@@ -53,13 +54,24 @@ set_parallel(
 - cat_timestamp:
 
   logical; whether to include the time in the timestamp. Default is
-  `TRUE`. If `FALSE`, only the text is printed. See
+  `FALSE`, i.e., only the text is printed. See
   [`cat_time()`](https://elgabbas.github.io/ecokit/reference/cat_time.md).
 
 - ...:
 
   Additional arguments to pass to
   [cat_time](https://elgabbas.github.io/ecokit/reference/cat_time.md).
+
+## Value
+
+`NULL`, invisibly. Called for its side effects.
+
+## Details
+
+When setting up more than one core, the function also sets the options
+`future.globals.maxSize` (from `future_max_size`), `future.gc = TRUE`
+and `future.seed = TRUE` for the rest of the session. These options are
+not reset by `stop_cluster = TRUE`.
 
 ## Author
 

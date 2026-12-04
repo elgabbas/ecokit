@@ -1,9 +1,10 @@
 # Check if a raster stack reads from disk or memory
 
-This function checks whether the layers of a RasterStack object are
-stored in memory or read from disk. It prints messages indicating
-whether all layers are in memory, all layers are on disk, or a mix of
-both. If there's a mix, it specifies which layers are on disk.
+This function checks whether the layers of a `RasterStack` or
+`SpatRaster` object are stored in memory or read from disk. It prints
+messages indicating whether all layers are in memory, all layers are on
+disk, or a mix of both. If there's a mix, it specifies which layers are
+on disk.
 
 ## Usage
 
@@ -15,8 +16,10 @@ check_stack_in_memory(stack = NULL)
 
 - stack:
 
-  A RasterStack object. If `NULL`, empty, or not a `RasterStack`, the
-  function stops with an error or prints a message for empty stacks.
+  A `RasterStack`, `SpatRaster` or `PackedSpatRaster` object. A
+  `PackedSpatRaster` is unwrapped first, so its layers are always in
+  memory. If `NULL` or of another class, the function stops with an
+  error; for an empty stack, it prints a message.
 
 ## Value
 

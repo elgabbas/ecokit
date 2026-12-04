@@ -16,8 +16,8 @@ assign_if_not_exist(variable, value, environment = globalenv())
 
 - variable:
 
-  Character; the name of the variable to be checked and potentially
-  assigned a value.
+  Character or bare name; the name of the variable to be checked and
+  potentially assigned a value.
 
 - value:
 
@@ -28,13 +28,14 @@ assign_if_not_exist(variable, value, environment = globalenv())
 
   environment; the environment in which to check for the existence of
   the variable and potentially assign the value. Defaults to the global
-  environment.
+  environment. Objects in its enclosing environments (e.g. functions in
+  attached packages) are ignored.
 
 ## Value
 
-The function explicitly returns `NULL`, but its primary effect is the
-side-effect of assigning a value to a variable in an environment or
-printing the current value of an existing variable.
+`NULL`, invisibly. The function is used for its side effect of assigning
+a value to a variable in an environment or printing the current value of
+an existing variable.
 
 ## Author
 
@@ -47,6 +48,7 @@ load_packages(terra)
 
 exists("x")
 #> [1] FALSE
+
 assign_if_not_exist(variable = "x", value = TRUE)
 exists("x")
 #> [1] TRUE
@@ -64,7 +66,8 @@ print(y)
 # --------------------------------------------------
 
 assign_if_not_exist(
-  variable = "R", value = terra::rast(nrows = 10, ncols = 10))
+  variable = "R", value = terra::rast(nrows = 10, ncols = 10)
+)
 print(R)
 #> class       : SpatRaster
 #> size        : 10, 10, 1  (nrow, ncol, nlyr)

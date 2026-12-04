@@ -40,7 +40,7 @@ load_packages(sf)
 
 # example data
 (nc <- sf::st_read(
-  dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) %>%
+  dsn = system.file("shape/nc.shp", package = "sf"), quiet = TRUE) |>
   dplyr::select(AREA))
 #> Simple feature collection with 100 features and 1 field
 #> Geometry type: MULTIPOLYGON

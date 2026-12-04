@@ -14,12 +14,14 @@ nc_global_attributes(nc = NULL)
 
 - nc:
 
-  Character. Path to the `NetCDF` file. If `NULL`, the function will
-  stop with an error message.
+  Character. Path to a `NetCDF` file in NetCDF-3 (classic) or NetCDF-4
+  format, whatever its extension. If `NULL`, the function will stop with
+  an error message.
 
 ## Value
 
-A character vector where each element is a global attribute.
+A character vector where each element is a global attribute, written as
+`name=value`. Attributes with several values are separated by `", "`.
 
 ## References
 

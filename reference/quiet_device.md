@@ -65,11 +65,12 @@ if (FALSE) { # \dontrun{
     # Loading ecokit triggers startup messages
     library(ecokit)
 
-    p <- data.frame(x = rnorm(100), y = rnorm(100)) %>%
+    p <- data.frame(x = rnorm(100), y = rnorm(100)) |>
       ggplot2::ggplot(ggplot2::aes(x, y)) +
       ggplot2::geom_point()
 
     # this triggers device warnings
+    grob <- ggplot2::ggplotGrob(p)
     return(grob)
   }
 
@@ -77,7 +78,7 @@ if (FALSE) { # \dontrun{
   plots <- future.apply::future_lapply(1:5, fun1, future.seed = TRUE)
 
   # Run with suppression of device warnings and startup messages
-  plots <- future.apply::future_lapply(1:5, fun1, future.seed = TRUE) %>%
+  plots <- future.apply::future_lapply(1:5, fun1, future.seed = TRUE) |>
     quiet_device()
   plot(plots[[1]])
 

@@ -89,7 +89,7 @@ load_packages(dplyr, tidyr, tibble)
 set.seed(100)
 (df <- tidyr::expand_grid(
   v1 = c("A1", "A2", "A10", "A010", "A25"),
-  v2 = c("P1", "P2"), v3 = c(10, 5, 1, 15)) %>%
+  v2 = c("P1", "P2"), v3 = c(10, 5, 1, 15)) |>
   dplyr::slice_sample(n = 40))
 #> # A tibble: 40 × 3
 #>    v1    v2       v3

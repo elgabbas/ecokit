@@ -2,8 +2,8 @@
 
 Sets the coordinate reference system (CRS) of a `SpatRaster` object
 using a specified CRS string, designed for use in data processing
-pipelines (e.g., with `%>%`). Wraps `terra::crs<-` to assign a valid
-CRS, such as an EPSG code.
+pipelines (e.g., with `|>`). Wraps `terra::crs<-` to assign a valid CRS,
+such as an EPSG code.
 
 ## Usage
 
@@ -65,6 +65,7 @@ terra::crs(r, describe = TRUE)$code
 #> name        : lyr.1
 #> min value   :     1
 #> max value   :   100
+
 terra::crs(r_modified, describe = TRUE)$code
 #> [1] "4326"
 ```

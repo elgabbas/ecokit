@@ -159,9 +159,9 @@ ecokit::load_packages(dplyr, dismo, terra)
 
 predictors <- list.files(
   path = paste(system.file(package = "dismo"), "/ex", sep = ""),
-  pattern = "grd", full.names = TRUE) %>%
-  terra::rast() %>%
-  as.data.frame(xy = FALSE) %>%
+  pattern = "grd", full.names = TRUE) |>
+  terra::rast() |>
+  as.data.frame(xy = FALSE) |>
   tibble::tibble()
 head(predictors)
 #> # A tibble: 6 × 9

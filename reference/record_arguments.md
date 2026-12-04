@@ -92,8 +92,8 @@ lapply(
       x = x_values[Z],
       y = stringr::str_extract(y_values[Z], "B.+$"),
       z = Z)
-}) %>%
-dplyr::bind_rows() %>%
+}) |>
+dplyr::bind_rows() |>
 print()
 #> # A tibble: 3 × 4
 #>       w     x y         z
@@ -114,8 +114,8 @@ purrr::pmap(
       x = x,
       y = stringr::str_extract(y, "B.+$"),
       z = terra::rast(system.file("ex/elev.tif", package = "terra")))
-  }) %>%
-  dplyr::bind_rows() %>%
+  }) |>
+  dplyr::bind_rows() |>
   print()
 #> # A tibble: 3 × 4
 #>       w     x y     z         

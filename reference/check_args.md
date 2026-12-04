@@ -6,7 +6,14 @@ expected type. It is useful for validating function inputs.
 ## Usage
 
 ``` r
-check_args(args_to_check = NULL, args_type = NULL, arg_length = 1L, ...)
+check_args(
+  args_to_check = NULL,
+  args_type = NULL,
+  arg_length = 1L,
+  ...,
+  allow_na = TRUE,
+  call = rlang::caller_env()
+)
 ```
 
 ## Arguments
@@ -30,11 +37,22 @@ check_args(args_to_check = NULL, args_type = NULL, arg_length = 1L, ...)
   Additional arguments passed to
   [stop_ctx](https://elgabbas.github.io/ecokit/reference/stop_ctx.md).
 
+- allow_na:
+
+  Logical. If `FALSE`, arguments containing `NA` values are rejected.
+  Default is `TRUE` for backward compatibility.
+
+- call:
+
+  The environment whose call is reported in error messages. Defaults to
+  the caller of `check_args()`, i.e. the function whose arguments are
+  being checked.
+
 ## Value
 
 The function does not return a value but will stop execution and throw
-an error if any of the specified arguments do not match the expected
-type.
+an error if any of the specified arguments are missing, `NULL`, of the
+wrong length, or do not match the expected type.
 
 ## Author
 
@@ -53,7 +71,7 @@ f1 <- function(x = "AA", y = "BB", z = 1) {
 
 f1(x = "X", z = 20)
 try(f1(x = 1))
-#> Error in check_args(args_to_check = c("x", "y"), args_type = "character") : 
+#> Error in f1(x = 1) : 
 #>   The following argument(s) must be character
 #> 
 #> ----- Metadata -----
@@ -61,11 +79,11 @@ try(f1(x = 1))
 #> invalid_arguments [invalid_arguments]: <character>
 #> x
 #> 
-#> length_missing_args [length(invalid_arguments)]: <integer>
+#> n_invalid_arguments [length(invalid_arguments)]: <integer>
 #> 1
 
 try(f1(x = c("X1", "x2", "x3"), y = c(20, 30)))
-#> Error in check_args(args_to_check = c("x", "y"), args_type = "character") : 
+#> Error in f1(x = c("X1", "x2", "x3"), y = c(20, 30)) : 
 #>   `arg_length` must match the length of the arguments
 #> 
 #> ----- Metadata -----
@@ -84,4 +102,17 @@ f2 <- function(x = "AA", y = "BB", z = 1) {
   args_to_check = c("x", "y"), args_type = "character", arg_length = c(3, 2))
 }
 f2(x = c("X1", "x2", "x3"), y = c("20", "30"))
+
+# Reject NA values
+f3 <- function(flag = NA) {
+  check_args(args_to_check = "flag", args_type = "logical", allow_na = FALSE)
+}
+try(f3())
+#> Error in f3() : 
+#>   The following argument(s) must not contain NA values
+#> 
+#> ----- Metadata -----
+#> 
+#> na_arguments [na_arguments]: <character>
+#> flag
 ```

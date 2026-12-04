@@ -2,9 +2,9 @@
 
 Performs a case-insensitive lookup of a requested HMSC posterior
 parameter name against the names in `obj`. Returns the exact name as
-stored in the coda object (e.g. `"AlphaInd"` when HMSC \>= 3.4-0 is
-used, or `"Alpha"` for older versions) so callers do not need to
-hard-code version-specific names.
+stored in the coda object (e.g. `"alpha"` or `"Alpha"`, depending on the
+Hmsc version) so callers do not need to hard-code version-specific
+names. Names must match fully; partial matches are not returned.
 
 ## Usage
 

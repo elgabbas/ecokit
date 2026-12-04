@@ -21,7 +21,8 @@ save_session(out_directory = getwd(), exclude_objects = NULL, prefix = "S")
 - exclude_objects:
 
   Character vector. Names of objects to exclude from saving. Defaults to
-  `NULL`.
+  `NULL`. Objects named `Grid_10_sf_s`, `Grid_10_Raster`,
+  `Bound_sf_Eur_s` and `Bound_sf_Eur` are always excluded.
 
 - prefix:
 
@@ -32,6 +33,14 @@ save_session(out_directory = getwd(), exclude_objects = NULL, prefix = "S")
 A tibble with columns `object` (object names) and `size` (size in MB,
 rounded to 1 decimal place) for the saved objects, sorted by size in
 descending order.
+
+## Details
+
+`terra` objects (`SpatRaster`, `SpatVector`, `SpatRasterDataset`,
+`SpatRasterCollection` and `SpatExtent`) are packed with
+[`terra::wrap()`](https://rspatial.github.io/terra/reference/wrap.html)
+before saving, so that they can be restored with
+[`terra::unwrap()`](https://rspatial.github.io/terra/reference/wrap.html).
 
 ## Examples
 
@@ -54,7 +63,7 @@ fs::dir_create(temp_dir)
 
 (result <- save_session(out_directory = temp_dir, exclude_objects = "vec"))
 #> Saved objects to:
-#> /tmp/RtmpyqWmvT/save_session/S_20260728_2033.RData
+#> /tmp/RtmpXaa7wB/save_session/S_20261204_0338.RData
 #> # A tibble: 13 × 2
 #>    object           size
 #>    <chr>           <dbl>
@@ -80,12 +89,12 @@ if (length(saved_files) == 0) {
 }
 # pick the most recent file, if there is more than one file
 (saved_file <- saved_files[length(saved_files)])
-#> [1] "/tmp/RtmpyqWmvT/save_session/S_20260728_2033.RData"
+#> [1] "/tmp/RtmpXaa7wB/save_session/S_20261204_0338.RData"
 
 saved_objects <- ecokit::load_as(saved_file)
-#> Error in purrr::map(.x = output_file, .f = ~{    if (inherits(.x, "PackedSpatRaster"))         return("PackedSpatRaster")    if (isS4(.x) || length(.x) == 0L || is.null(.x[[1L]])) {        return(character(0L))    }    class(.x[[1L]])}): ℹ In index: 6.
+#> Error in purrr::map(.x = output_file, .f = function(x) {    if (inherits(x, "PackedSpatRaster")) {        return("PackedSpatRaster")    }    if (isS4(x) || length(x) == 0L || is.null(x[[1L]])) {        return(character(0L))    }    class(x[[1L]])}): ℹ In index: 6.
 #> ℹ With name: envir.
-#> Caused by error in `.x[[1L]]`:
+#> Caused by error in `x[[1L]]`:
 #> ! wrong arguments for subsetting an environment
 names(saved_objects)
 #> Error: object 'saved_objects' not found
@@ -94,8 +103,8 @@ str(saved_objects, 1)
 
 setdiff(
   ls(.GlobalEnv),
-  c(result$object, "saved_file", "result", "saved_objects", "temp_dir")) %>%
-  purrr::map(~ stats::setNames(class(get(.x, envir = .GlobalEnv)), .x)) %>%
+  c(result$object, "saved_file", "result", "saved_objects", "temp_dir")) |>
+  purrr::map(\(x) stats::setNames(class(get(x, envir = .GlobalEnv)), x)) |>
   unlist()
 #>        fun        vec 
 #> "function"  "numeric" 

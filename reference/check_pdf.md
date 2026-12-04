@@ -35,7 +35,7 @@ check_pdf(file, use_pdftools = FALSE, warning = TRUE, render = FALSE)
 
   Logical scalar. If `TRUE`, additionally attempt to render the first
   page using
-  [`pdftools::pdf_render_page()`](https://docs.ropensci.org/pdftools//reference/pdf_render_page.html).
+  [`pdftools::pdf_render_page()`](https://docs.ropensci.org/pdftools/reference/pdf_render_page.html).
   Rendering provides a stronger integrity check but is slower than
   metadata validation alone. Only has an effect when
   "`use_pdftools = TRUE`".
@@ -58,7 +58,7 @@ A logical scalar:
 The function is intended to detect missing, empty, truncated, or
 corrupted PDF files. When "`use_pdftools = TRUE`", validation is
 performed by attempting to read document metadata using
-[`pdftools::pdf_info()`](https://docs.ropensci.org/pdftools//reference/pdftools.html).
+[`pdftools::pdf_info()`](https://docs.ropensci.org/pdftools/reference/pdftools.html).
 
 Validation is performed in the following order:
 
@@ -72,11 +72,11 @@ Validation is performed in the following order:
 
 - If "`use_pdftools = TRUE`" and `pdftools` is installed: attempt to
   read PDF metadata using
-  [`pdftools::pdf_info()`](https://docs.ropensci.org/pdftools//reference/pdftools.html).
+  [`pdftools::pdf_info()`](https://docs.ropensci.org/pdftools/reference/pdftools.html).
 
 - If `render = TRUE` (and "`use_pdftools = TRUE`"): additionally attempt
   to render the first page using
-  [`pdftools::pdf_render_page()`](https://docs.ropensci.org/pdftools//reference/pdf_render_page.html).
+  [`pdftools::pdf_render_page()`](https://docs.ropensci.org/pdftools/reference/pdf_render_page.html).
   Any R-level messages emitted during rendering are suppressed. Note
   that `Poppler` may also emit font diagnostic messages directly to
   C-level stderr; these bypass R's message system, are harmless, and

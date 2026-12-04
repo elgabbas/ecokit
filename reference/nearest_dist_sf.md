@@ -65,10 +65,10 @@ Ahmed El-Gabbas
 # Create sample sf object
 ecokit:::load_packages(sf, dismo, fs, dplyr, tibble, rworldmap, ggplot2)
 
-occurrence <- system.file(package = "dismo") %>%
-  fs::path("ex", "bradypus.csv") %>%
-  read.table(header = TRUE, sep = ",") %>%
-  tibble::tibble() %>%
+occurrence <- system.file(package = "dismo") |>
+  fs::path("ex", "bradypus.csv") |>
+  read.table(header = TRUE, sep = ",") |>
+  tibble::tibble() |>
   st_as_sf(crs = 4326L, coords = c("lon", "lat"))
 head(occurrence)
 #> Simple feature collection with 6 features and 1 field

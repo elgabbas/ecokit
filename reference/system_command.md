@@ -43,6 +43,7 @@ Ahmed El-Gabbas
 # print working directory
 system_command("pwd")
 #> [1] "/home/runner/work/ecokit/ecokit/docs/reference"
+
 system_command("pwd", r_object = FALSE)
 #> /home/runner/work/ecokit/ecokit/docs/reference
 
@@ -58,6 +59,7 @@ B <- system_command("ls | head -n 5", r_object = FALSE)
 #> add_geometric_features-2.png
 #> add_geometric_features.html
 #> add_image_to_plot-1.png
+
 B
 #> NULL
 ```

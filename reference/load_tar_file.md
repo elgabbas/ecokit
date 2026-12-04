@@ -102,31 +102,35 @@ tmp_tar <- fs::file_temp(ext = ".tar")
 file_list <- c(tif_file, csv_file, rds_file)
 base_names <- basename(file_list)
 dirs <- dirname(file_list)
+
 for (i in seq_along(file_list)) {
   tar_flag <- ifelse(i == 1L, "c", "r")
   tar_args <- stringr::str_glue(
     "tar -{tar_flag}f {shQuote(tmp_tar)} -C {shQuote(dirs[i])} \\
-    {shQuote(base_names[i])}")
+    {shQuote(base_names[i])}"
+  )
   invisible(system(tar_args))
 }
 
 # List contents of the tar file
 print(system2("tar", c("-tf", tmp_tar), stdout = TRUE))
-#> [1] "elev.tif"             "file22445443269b.csv" "file22446cfbb16d.rds"
+#> [1] "elev.tif"             "file28acd0b50c7.csv"  "file28ac661436f9.rds"
 
 # TIFF: returned fully in memory (wrapped by default)
 r <- load_tar_file(tar_file = tmp_tar, file_to_extract = "elev.tif")
 
 # TIFF: unwrapped SpatRaster
 r2 <- load_tar_file(
-  tar_file = tmp_tar, file_to_extract = "elev.tif", wrap_r = FALSE)
-terra::sources(r2)  # should be "" (in memory)
+  tar_file = tmp_tar, file_to_extract = "elev.tif", wrap_r = FALSE
+)
+terra::sources(r2) # should be "" (in memory)
 #> [1] ""
 
 # CSV via base read.csv
 load_tar_file(
   tar_file = tmp_tar, file_to_extract = basename(csv_file),
-  load_fun = "read.csv") %>%
+  load_fun = "read.csv"
+) |>
   head()
 #>   Sepal.Length Sepal.Width Petal.Length Petal.Width Species
 #> 1          5.1         3.5          1.4         0.2  setosa
@@ -137,7 +141,7 @@ load_tar_file(
 #> 6          5.4         3.9          1.7         0.4  setosa
 
 # RDS (handled automatically by ecokit::load_as)
-load_tar_file(tar_file = tmp_tar, file_to_extract = basename(rds_file)) %>%
+load_tar_file(tar_file = tmp_tar, file_to_extract = basename(rds_file)) |>
   head()
 #>                    mpg cyl disp  hp drat    wt  qsec vs am gear carb
 #> Mazda RX4         21.0   6  160 110 3.90 2.620 16.46  0  1    4    4
@@ -151,7 +155,8 @@ if (FALSE) { # \dontrun{
 # Invalid load_fun: errors with a clear message
 load_tar_file(
   tar_file = tmp_tar, file_to_extract = basename(csv_file),
-  load_fun = "function_name")
+  load_fun = "function_name"
+)
 } # }
 
 # clean up

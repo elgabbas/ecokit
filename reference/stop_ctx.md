@@ -21,7 +21,7 @@ stop_ctx(
   message,
   ...,
   class = NULL,
-  call = NULL,
+  call = rlang::caller_env(),
   parent = NULL,
   include_backtrace = FALSE,
   cat_timestamp = FALSE,
@@ -40,10 +40,12 @@ stop_ctx(
   Named R objects to include as metadata. These can be of various types,
   such as vectors, lists, data frames, tibbles, SpatRaster, RasterLayer,
   RasterStack, RasterBrick, sf objects, regression models (e.g., lm,
-  glm), ggplot objects, S4 objects, and more. Unnamed arguments will
-  cause an error due to `.named = TRUE` in
-  [`rlang::enquos()`](https://rlang.r-lib.org/reference/enquo.html).
-  `NULL` values are displayed as "NULL".
+  glm), ggplot objects, S4 objects, and more. Unnamed arguments are
+  labelled with their expression. `NULL` values are displayed as "NULL".
+  Metadata are also stored as fields of the condition object, except
+  names reserved by
+  [`rlang::abort()`](https://rlang.r-lib.org/reference/abort.html) (e.g.
+  `body`, `footer`, `trace`).
 
 - class:
 
@@ -54,8 +56,11 @@ stop_ctx(
 
 - call:
 
-  Call or `NULL`. The call causing the error. Defaults to the caller's
-  expression. See
+  Environment, call or `NULL`. The call reported in the error header.
+  Defaults to
+  [`rlang::caller_env()`](https://rlang.r-lib.org/reference/stack.html),
+  so the error names the function that called `stop_ctx()`. Use `NULL`
+  to omit it. See
   [rlang::abort](https://rlang.r-lib.org/reference/abort.html) for more
   details.
 
@@ -71,11 +76,16 @@ stop_ctx(
 
 - cat_timestamp:
 
-  Logical. If `TRUE`, prepends a timestamp (HH:MM:SS). Default: `TRUE`.
+  Logical. If `TRUE`, appends the time to the message (see
+  [`cat_time()`](https://elgabbas.github.io/ecokit/reference/cat_time.md)).
+  Default: `FALSE`.
 
 - cat_date:
 
-  Logical. If `TRUE`, prepends the date (YYYY-MM-DD). Default: `FALSE`.
+  Logical. If `TRUE`, appends the date (`dd/mm/YYYY`) to the message
+  (see
+  [`cat_time()`](https://elgabbas.github.io/ecokit/reference/cat_time.md)).
+  Default: `FALSE`.
 
 ## Value
 
@@ -95,11 +105,11 @@ with its name, the verbatim expression used, its class, and its value:
   using `+` (e.g., `<tbl_df + tbl + data.frame>`).
 
 - **Value**: The formatted output of the object, using methods like
-  [`print()`](https://rdrr.io/r/base/print.html),
-  [`summary()`](https://rspatial.github.io/terra/reference/summary.html),
+  [`base::print()`](https://rdrr.io/r/base/print.html),
+  [`base::summary()`](https://rdrr.io/r/base/summary.html),
   [`dplyr::glimpse()`](https://pillar.r-lib.org/reference/glimpse.html),
-  or [`str()`](https://rdrr.io/r/utils/str.html), depending on the
-  object type.
+  or [`utils::str()`](https://rdrr.io/r/utils/str.html), depending on
+  the object type.
 
 For example:
 
@@ -132,8 +142,7 @@ try(
   stop_ctx(
     message = "File not found", file = "data.csv",
     type = "missing_input", foo = 1:3, include_backtrace = TRUE))
-#> Error in try(stop_ctx(message = "File not found", file = "data.csv", type = "missing_input",  : 
-#>   File not found
+#> Error in eval(expr, envir) : File not found
 #> 
 #> ----- Metadata -----
 #> 
@@ -187,8 +196,7 @@ try(
   stop_ctx(
     message = "File not found", file = "data.csv",
     type = "missing_input", cat_date = TRUE))
-#> Error in try(stop_ctx(message = "File not found", file = "data.csv", type = "missing_input",  : 
-#>   File not found - 28/07/2026
+#> Error in eval(expr, envir) : File not found - 04/12/2026
 #> 
 #> ----- Metadata -----
 #> 
@@ -210,8 +218,7 @@ try(
     message = "File not found", raster = raster_obj, terra = terra_obj,
     data_frame = iris, matrix = as.matrix(iris), sf_obj = sf_obj,
     lm_obj = lm_obj))
-#> Error in try(stop_ctx(message = "File not found", raster = raster_obj,  : 
-#>   File not found
+#> Error in eval(expr, envir) : File not found
 #> 
 #> ----- Metadata -----
 #> 
@@ -263,8 +270,7 @@ try(
   stop_ctx(
     message = "Student record error",
     metadata = student, type = "invalid_data", include_backtrace = FALSE))
-#> Error in try(stop_ctx(message = "Student record error", metadata = student,  : 
-#>   Student record error
+#> Error in eval(expr, envir) : Student record error
 #> 
 #> ----- Metadata -----
 #> 
@@ -286,7 +292,54 @@ f1 <- function(z) f2(z * 3)
 
 # Output includes: "Calling Function: f1" before metadata
 try(f1("not a number"))
-#> Error : Error evaluating argument 'input': non-numeric argument to binary operator
+#> Error in f3(y + 1) : Non-numeric input in f3()
+#> 
+#> ----- Metadata -----
+#> 
+#> input [x]: <character>
+#> <error evaluating argument: non-numeric argument to binary operator>
+#> 
+#> ----- Backtrace -----
+#>   1. └─pkgdown::build_site_github_pages(...)
+#>   2.   └─pkgdown::build_site(...)
+#>   3.     └─pkgdown:::build_site_local(...)
+#>   4.       └─pkgdown::build_reference(...)
+#>   5.         ├─pkgdown:::unwrap_purrr_error(...)
+#>   6.         │ └─base::withCallingHandlers(...)
+#>   7.         └─purrr::map(...)
+#>   8.           └─purrr:::map_("list", .x, .f, ..., .progress = .progress)
+#>   9.             ├─purrr:::with_indexed_errors(...)
+#>  10.             │ └─base::withCallingHandlers(...)
+#>  11.             ├─purrr:::call_with_cleanup(...)
+#>  12.             └─pkgdown (local) .f(.x[[i]], ...)
+#>  13.               ├─base::withCallingHandlers(...)
+#>  14.               └─pkgdown:::data_reference_topic(...)
+#>  15.                 └─pkgdown:::run_examples(...)
+#>  16.                   └─pkgdown:::highlight_examples(code, topic, env = env)
+#>  17.                     └─downlit::evaluate_and_highlight(...)
+#>  18.                       └─evaluate::evaluate(code, child_env(env), new_device = TRUE, output_handler = output_handler)
+#>  19.                         ├─base::withRestarts(...)
+#>  20.                         │ └─base (local) withRestartList(expr, restarts)
+#>  21.                         │   ├─base (local) withOneRestart(withRestartList(expr, restarts[-nr]), restarts[[nr]])
+#>  22.                         │   │ └─base (local) doWithOneRestart(return(expr), restart)
+#>  23.                         │   └─base (local) withRestartList(expr, restarts[-nr])
+#>  24.                         │     └─base (local) withOneRestart(expr, restarts[[1L]])
+#>  25.                         │       └─base (local) doWithOneRestart(return(expr), restart)
+#>  26.                         ├─evaluate:::with_handlers(...)
+#>  27.                         │ ├─base::eval(call)
+#>  28.                         │ │ └─base::eval(call)
+#>  29.                         │ └─base::withCallingHandlers(...)
+#>  30.                         ├─base::withVisible(eval(expr, envir))
+#>  31.                         └─base::eval(expr, envir)
+#>  32.                           └─base::eval(expr, envir)
+#>  33.                             ├─base::try(f1("not a number"))
+#>  34.                             │ └─base::tryCatch(...)
+#>  35.                             │   └─base (local) tryCatchList(expr, classes, parentenv, handlers)
+#>  36.                             │     └─base (local) tryCatchOne(expr, names, parentenv, handlers[[1L]])
+#>  37.                             │       └─base (local) doTryCatch(return(expr), name, parentenv, handler)
+#>  38.                             └─f1("not a number")
+#>  39.                               └─f2(z * 3)
+#>  40.                                 └─f3(y + 1)
 
 # -------------------------------------------------------------------
 
@@ -342,11 +395,4 @@ try(f1())
 #>  38.                             └─f1()
 #>  39.                               └─f2()
 #>  40.                                 └─f3()
-
-# -------------------------------------------------------------------
-
-if (FALSE) { # \dontrun{
-  # Unnamed arguments will cause an error
-  stop_ctx("A", "X")
-} # }
 ```

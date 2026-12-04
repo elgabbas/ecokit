@@ -13,9 +13,10 @@ detect_outliers(r, threshold = 100L, plot_outliers = TRUE)
 
 - r:
 
-  A
-  [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html).
-  Cells with value `1` are treated as occupied/presence cells.
+  A single-layer
+  [`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
+  (or `PackedSpatRaster`). Cells with value `1` are treated as
+  occupied/presence cells.
 
 - threshold:
 
@@ -81,11 +82,12 @@ Unlike full pairwise distance matrices, this implementation avoids
 quadratic memory growth and remains memory efficient even for large
 occupancy datasets.
 
-Distances are computed using raster coordinate units. Therefore, rasters
-should generally use a projected CRS with metric units (e.g. meters).
-
-Geographic rasters (longitude/latitude) should typically be projected
-before use:
+For geographic (longitude/latitude) rasters, distances are great-circle
+distances on a sphere with the mean Earth radius. For projected rasters,
+distances are computed in the units of the CRS and converted to
+kilometres with
+[`terra::linearUnits()`](https://rspatial.github.io/terra/reference/linearUnits.html).
+Rasters without a CRS are assumed to use metres, with a warning.
 
 ## Author
 
@@ -105,7 +107,7 @@ set.seed(100)
 occ <- sample(terra::ncell(r), size = 2000)
 r[occ] <- 1
 
-# Detect cells isolated by >20 km
+# Detect cells isolated by >30 km
 detect_outliers(r, threshold = 30)
 
 #> # A tibble: 6 × 4

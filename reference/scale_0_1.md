@@ -15,23 +15,25 @@ scale_0_1(raster)
 
 - raster:
 
-  A `SpatRaster`, `RasterLayer`, `RasterStack`, `RasterBrick` object, or
-  a character string specifying the path to a raster file that can be
-  loaded with
+  A `SpatRaster`, `PackedSpatRaster`, `RasterLayer`, `RasterStack`,
+  `RasterBrick` object, or a character string specifying the path to a
+  raster file that can be loaded with
   [`terra::rast()`](https://rspatial.github.io/terra/reference/rast.html)
   (e.g., GeoTIFF, NetCDF).
 
 ## Value
 
-A `SpatRaster` object with all values scaled between 0 and 1.
+A `SpatRaster` object with all values scaled between 0 and 1, with the
+layer names of the input.
 
 ## Note
 
 This function accepts a `SpatRaster`, `Raster*` object, or a file path.
 `Raster*` objects are coerced to `SpatRaster` using
 [`terra::rast()`](https://rspatial.github.io/terra/reference/rast.html),
-and file paths are loaded as `SpatRaster`. It calculates the minimum and
-maximum values and scales all values between 0 and 1.
+and file paths are loaded as `SpatRaster`. Each layer is scaled
+separately, using its own minimum and maximum values. Layers with
+constant values or no values cannot be scaled and give an error.
 
 ## Author
 
@@ -56,11 +58,10 @@ c(r, r_scaled)
 #> resolution  : 36, 18  (x, y)
 #> extent      : -180, 180, -90, 90  (xmin, xmax, ymin, ymax)
 #> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
-#> sources     : memory
-#>               spat_22441336c3e0_8772_3xgX2s4vWf5Ho4o.tif
+#> source(s)   : memory
 #> names       :     lyr.1, lyr.1
-#> min values  : -2.957118,     0
-#> max values  :  2.761415,     1
+#> min values  : -2.209955,     0
+#> max values  :  2.557403,     1
 
 # Example with RasterLayer
 r_raster <- raster::raster(ncol = 10, nrow = 10)
@@ -75,7 +76,7 @@ c(r_raster, r_raster_scaled)
 #> crs        : +proj=longlat +datum=WGS84 +no_defs 
 #> source     : memory
 #> names      : layer 
-#> values     : -2.587846, 2.876334  (min, max)
+#> values     : -2.396677, 2.317069  (min, max)
 #> 
 #> 
 #> [[2]]
@@ -83,9 +84,9 @@ c(r_raster, r_raster_scaled)
 #> size        : 10, 10, 1  (nrow, ncol, nlyr)
 #> resolution  : 36, 18  (x, y)
 #> extent      : -180, 180, -90, 90  (xmin, xmax, ymin, ymax)
-#> coord. ref. : lon/lat WGS 84 (EPSG:4326)
-#> source      : spat_22446408cadd_8772_Eih9CeQWwy8ednT.tif
-#> name        : lyr.1
+#> coord. ref. : +proj=longlat +datum=WGS84 +no_defs
+#> source(s)   : memory
+#> name        : layer
 #> min value   :     0
 #> max value   :     1
 #> 
@@ -101,10 +102,12 @@ c(terra::rast(r_file), r_file_scaled)
 #> extent      : -180, 180, -90, 90  (xmin, xmax, ymin, ymax)
 #> coord. ref. : lon/lat WGS 84 (EPSG:4326)
 #> sources     : raster.tif
-#>               spat_224412638147_8772_SRQFpV5u84AiOcp.tif
+#>               memory
+#> varnames    : raster
+#>               raster
 #> names       :     lyr.1, lyr.1
-#> min values  : -2.957118,     0
-#> max values  :  2.761415,     1
+#> min values  : -2.209955,     0
+#> max values  :  2.557403,     1
 
 # Visualize results
 ggplot2::ggplot() +

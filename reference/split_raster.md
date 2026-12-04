@@ -96,9 +96,9 @@ logo_split <- split_raster(
 # plotting
 plot_df <- purrr::map_dfr(
   .x = seq_len(length(logo_split)),
-  .f = ~ {
-  as.data.frame(logo_split[[.x]], xy = TRUE) %>%
-    dplyr::mutate(tile = .x)
+  .f = function(x) {
+    as.data.frame(logo_split[[x]], xy = TRUE) |>
+      dplyr::mutate(tile = x)
   })
 
 ggplot2::ggplot() +
@@ -172,13 +172,13 @@ print({logo_split2 - logo})
 # plotting
 ext_rect <- purrr::map_dfr(
   .x = seq_len(length(logo_extents)),
-  .f = ~ {
-      ext <- logo_extents[[.x]]
-      data.frame(
-          xmin = ext@xmin, xmax = ext@xmax,
-          ymin = ext@ymin, ymax = ext@ymax,
-          tile = .x, color = colors()[.x])
-   })
+  .f = function(x) {
+    ext <- logo_extents[[x]]
+    data.frame(
+      xmin = ext@xmin, xmax = ext@xmax,
+      ymin = ext@ymin, ymax = ext@ymax,
+      tile = x, color = colors()[x])
+  })
 ggplot2::ggplot() +
   ggplot2::geom_raster(
     data = as.data.frame(logo, xy = TRUE),

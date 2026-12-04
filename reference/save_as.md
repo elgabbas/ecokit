@@ -24,9 +24,15 @@ save_as(
 - object:
 
   The input object to be saved. This can be an actual R object or a
-  character string representing the name of an object. If input object
-  is a `SpatRaster`, it will be converted to a `PackedSpatRaster` before
-  saving.
+  single character string naming an object in the calling environment.
+  Character vectors of any other length are saved as data; to save a
+  single string as data, wrap it in
+  [`I()`](https://rdrr.io/r/base/AsIs.html). `terra` objects
+  (`SpatRaster`, `SpatVector`, `SpatRasterDataset`,
+  `SpatRasterCollection`, `SpatExtent`) are packed with
+  [`terra::wrap()`](https://rspatial.github.io/terra/reference/wrap.html)
+  before saving, as their unpacked form cannot be restored from a file.
+  Use `load_as(unwrap_r = TRUE)` to unpack them when loading.
 
 - object_name:
 
@@ -49,7 +55,7 @@ save_as(
 
   Character. The compression algorithm to use when saving the object in
   the `feather` format. The default is "zstd". See
-  [arrow::write_feather](https://arrow.apache.org/docs/r/reference/write_feather.html).
+  [arrow::write_ipc_file](https://arrow.apache.org/docs/r/reference/write_ipc_file.html).
 
 - ...:
 
@@ -57,7 +63,7 @@ save_as(
   [base::save](https://rdrr.io/r/base/save.html) for `RData` files;
   [qs2::qs_save](https://rdrr.io/pkg/qs2/man/qs_save.html) for `qs2`
   files;
-  [arrow::write_feather](https://arrow.apache.org/docs/r/reference/write_feather.html)
+  [arrow::write_ipc_file](https://arrow.apache.org/docs/r/reference/write_ipc_file.html)
   for `feather` files; and
   [base::saveRDS](https://rdrr.io/r/base/readRDS.html) for `rds` files.
 
@@ -83,7 +89,8 @@ list.files(temp_dir)
 
 # save iris data as `iris2.RData` with `iris2` object name
 save_as(
-  object = tibble::tibble(iris), object_name = "iris2", out_path = out_file)
+  object = tibble::tibble(iris), object_name = "iris2", out_path = out_file
+)
 
 list.files(temp_dir, pattern = "^.+.RData")
 #> [1] "iris2.RData"

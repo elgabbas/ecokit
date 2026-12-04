@@ -67,7 +67,8 @@ temp_dir <- fs::dir_create(fs::path_temp("image_test"))
 # jpeg
 jpeg_path <- fs::path(temp_dir, "valid_image.jpg")
 grDevices::jpeg(
-  filename = jpeg_path, width = 6, height = 6, units = "cm", res = 200)
+  filename = jpeg_path, width = 6, height = 6, units = "cm", res = 200
+)
 plot(1:10, 1:10, main = "Valid Image")
 invisible(grDevices::dev.off())
 check_image(jpeg_path)
@@ -76,7 +77,8 @@ check_image(jpeg_path)
 # png
 png_path <- fs::path(temp_dir, "valid_image.png")
 png(
-  filename = png_path, width = 6, height = 6, units = "cm", res = 200)
+  filename = png_path, width = 6, height = 6, units = "cm", res = 200
+)
 plot(1:10, 1:10, main = "Valid Image")
 invisible(grDevices::dev.off())
 check_image(png_path)
@@ -86,7 +88,8 @@ check_image(png_path)
 # tiff
 tiff_path <- fs::path(temp_dir, "valid_image.tiff")
 tiff(
-  filename = tiff_path, width = 6, height = 6, units = "cm", res = 200)
+  filename = tiff_path, width = 6, height = 6, units = "cm", res = 200
+)
 plot(1:10, 1:10, main = "Valid Image")
 invisible(grDevices::dev.off())
 check_image(tiff_path)
@@ -126,8 +129,9 @@ writeLines("This is a text file", text_path)
 
 check_image(text_path)
 #> Warning: The file extension 'txt' is not a supported image format (JPEG, PNG, TIFF, PDF).
-#> File: /tmp/RtmpyqWmvT/image_test/not_an_image.txt
+#> File: /tmp/RtmpXaa7wB/image_test/not_an_image.txt
 #> [1] FALSE
+
 check_image(text_path, warning = FALSE)
 #> [1] FALSE
 
@@ -137,11 +141,11 @@ check_image(text_path, warning = FALSE)
 
 nonexistent_path <- fs::path(temp_dir, "nonexistent_image.jpg")
 check_image(nonexistent_path)
-#> Warning: The file '/tmp/RtmpyqWmvT/image_test/nonexistent_image.jpg' does not exist.
+#> Warning: The file '/tmp/RtmpXaa7wB/image_test/nonexistent_image.jpg' does not exist.
 #> [1] FALSE
 
 check_image(temp_dir)
-#> Warning: Input `file` '/tmp/RtmpyqWmvT/image_test' is a directory.
+#> Warning: Input `file` '/tmp/RtmpXaa7wB/image_test' is a directory.
 #> [1] FALSE
 
 # --------------------------------------------

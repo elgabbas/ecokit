@@ -52,7 +52,8 @@ cat_diff(
 - cat_timestamp:
 
   logical; whether to include the time in the timestamp. Default is
-  `TRUE`. If `FALSE`, only the text is printed.
+  `FALSE`. See
+  [`cat_time()`](https://elgabbas.github.io/ecokit/reference/cat_time.md).
 
 - verbose:
 
@@ -93,17 +94,17 @@ cat_diff(reference_time, prefix = "Finished in ", level = 1L)
 
 # print date
 cat_diff(reference_time, prefix = "Finished in ", cat_timestamp = TRUE)
-#> Finished in 00:00:45 - 20:31:06
+#> Finished in 00:00:45 - 03:37:21
 
 # print date and time
 cat_diff(reference_time, prefix = "Finished in ", cat_date = TRUE)
-#> Finished in 00:00:45 - 28/07/2026
+#> Finished in 00:00:45 - 04/12/2026
 
 # show chunk info
 cat_diff(reference_time, cat_info = TRUE, prefix = "Finished in ")
 #> 
 #> --------------------------------------------------
-#> Session summary - 28/07/2026
+#> Session summary - 04/12/2026
 #> --------------------------------------------------
 #> 
 #> 
@@ -115,7 +116,7 @@ cat_diff(
   prefix = "Finished in ")
 #> 
 #> --------------------------------------------------
-#> Summary of task - 28/07/2026
+#> Summary of task - 04/12/2026
 #> --------------------------------------------------
 #> 
 #> 

@@ -137,7 +137,7 @@ dplyr::count(CHELSA_links, climate_scenario, climate_model, year)
 #> 45 ssp585           UKESM1-0-LL   2041-2070    46
 #> 46 ssp585           UKESM1-0-LL   2071-2100    46
 
-CHELSA_links %>%
+CHELSA_links |>
   dplyr::count(var_name, long_name, unit, scale, offset, explanation)
 #> # A tibble: 46 × 7
 #>    var_name long_name                       unit  scale offset explanation     n

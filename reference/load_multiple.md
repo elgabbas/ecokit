@@ -102,6 +102,7 @@ saveRDS(data2, file = fs::path(temp_dir, "data2.rds"))
 qs2::qs_save(data3, file = fs::path(temp_dir, "data3.qs2"), nthreads = 1)
 arrow::write_feather(
   as.data.frame(data4), sink = fs::path(temp_dir, "data4.feather"))
+#> Warning: write_feather(version = 2) has been superseded by write_ipc_file().
 
 files <- fs::path(
   temp_dir, c("data1.RData", "data2.rds", "data3.qs2", "data4.feather"))

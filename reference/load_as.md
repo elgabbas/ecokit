@@ -26,8 +26,8 @@ load_as(
 - file:
 
   Character. the file path or URL of the file to be loaded. If `file` is
-  a URL, the function will download the file from the URL to a temporary
-  file and load it.
+  a URL (starting with `http://`, `https://` or `ftp://`), the function
+  will download the file from the URL to a temporary file and load it.
 
 - n_threads:
 
@@ -42,13 +42,17 @@ load_as(
 
 - load_packages:
 
-  Logical. If TRUE (default), attempt to load R packages that correspond
-  to the main classes of the loaded object(s).
+  Logical. If TRUE (default), load the namespaces of the R packages that
+  correspond to the main classes of the loaded object(s), so that their
+  methods (e.g. [`print()`](https://rdrr.io/r/base/print.html)) are
+  available. The packages are not attached to the search path.
 
 - unwrap_r:
 
-  Logical. If TRUE, and the loaded object is a `PackedSpatRaster` or
-  `PackedSpatVector`, it will be unwrapped using
+  Logical. If TRUE, and the loaded object is a packed `terra` object
+  (e.g. `PackedSpatRaster` or `PackedSpatVector`, as created by
+  [`save_as()`](https://elgabbas.github.io/ecokit/reference/save_as.md)),
+  it will be unwrapped using
   [terra::unwrap](https://rspatial.github.io/terra/reference/wrap.html).
 
 - ...:
@@ -57,7 +61,7 @@ load_as(
   [base::load](https://rdrr.io/r/base/load.html) for `RData` files;
   [qs2::qs_read](https://rdrr.io/pkg/qs2/man/qs_read.html) for `qs2`
   files;
-  [arrow::read_feather](https://arrow.apache.org/docs/r/reference/read_feather.html)
+  [arrow::read_ipc_file](https://arrow.apache.org/docs/r/reference/read_ipc_file.html)
   for `feather` files; and
   [base::readRDS](https://rdrr.io/r/base/readRDS.html) for `rds` files.
 
@@ -76,33 +80,20 @@ Ahmed El-Gabbas
 
 ``` r
 
-file <- system.file("testdata", "culcita_dat.RData", package = "lme4")
+file <- tempfile(pattern = "cars_", fileext = ".RData")
+cars_data <- datasets::cars
+save(cars_data, file = file)
 
 # ---------------------------------------------------------
 # loading RData using base::load
 # ---------------------------------------------------------
 
+rm(cars_data)
 (load(file))
-#> [1] "culcita_dat"
+#> [1] "cars_data"
 
 ls()
-#> [1] "culcita_dat" "file"       
-
-tibble::tibble(culcita_dat)
-#> # A tibble: 80 × 3
-#>    block predation ttt  
-#>    <fct>     <dbl> <fct>
-#>  1 1             0 none 
-#>  2 1             1 none 
-#>  3 2             1 none 
-#>  4 2             1 none 
-#>  5 3             1 none 
-#>  6 3             1 none 
-#>  7 4             1 none 
-#>  8 4             1 none 
-#>  9 5             1 none 
-#> 10 5             1 none 
-#> # ℹ 70 more rows
+#> [1] "cars_data" "file"     
 
 # ---------------------------------------------------------
 # Loading as custom object name
@@ -111,23 +102,62 @@ tibble::tibble(culcita_dat)
 NewObj <- load_as(file = file)
 
 ls()
-#> [1] "NewObj"      "culcita_dat" "file"       
+#> [1] "NewObj"    "cars_data" "file"     
 
 print(tibble::tibble(NewObj))
-#> # A tibble: 80 × 3
-#>    block predation ttt  
-#>    <fct>     <dbl> <fct>
-#>  1 1             0 none 
-#>  2 1             1 none 
-#>  3 2             1 none 
-#>  4 2             1 none 
-#>  5 3             1 none 
-#>  6 3             1 none 
-#>  7 4             1 none 
-#>  8 4             1 none 
-#>  9 5             1 none 
-#> 10 5             1 none 
-#> # ℹ 70 more rows
+#> # A tibble: 50 × 2
+#>    speed  dist
+#>    <dbl> <dbl>
+#>  1     4     2
+#>  2     4    10
+#>  3     7     4
+#>  4     7    22
+#>  5     8    16
+#>  6     9    10
+#>  7    10    18
+#>  8    10    26
+#>  9    10    34
+#> 10    11    17
+#> 11    11    28
+#> 12    12    14
+#> 13    12    20
+#> 14    12    24
+#> 15    12    28
+#> 16    13    26
+#> 17    13    34
+#> 18    13    34
+#> 19    13    46
+#> 20    14    26
+#> 21    14    36
+#> 22    14    60
+#> 23    14    80
+#> 24    15    20
+#> 25    15    26
+#> 26    15    54
+#> 27    16    32
+#> 28    16    40
+#> 29    17    32
+#> 30    17    40
+#> 31    17    50
+#> 32    18    42
+#> 33    18    56
+#> 34    18    76
+#> 35    18    84
+#> 36    19    36
+#> 37    19    46
+#> 38    19    68
+#> 39    20    32
+#> 40    20    48
+#> 41    20    52
+#> 42    20    56
+#> 43    20    64
+#> 44    22    66
+#> 45    23    54
+#> 46    24    70
+#> 47    24    92
+#> 48    24    93
+#> 49    24   120
+#> 50    25    85
 
 # ---------------------------------------------------------
 # Loading multiple objects stored in single RData file

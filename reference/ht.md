@@ -114,7 +114,7 @@ ht(letters)
 #> 26:      z
 
 colour_vect <- colours()
-colour_vect <- seq_along(colour_vect) %>%
+colour_vect <- seq_along(colour_vect) |>
   stats::setNames(paste0("colour:", colour_vect))
 head(colour_vect)
 #>         colour:white     colour:aliceblue  colour:antiquewhite 

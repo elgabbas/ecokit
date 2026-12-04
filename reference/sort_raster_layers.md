@@ -78,7 +78,7 @@ names(r2)
 
 # ---------------------------------------------------
 
-r <- terra::rast(nrows = 10, ncols = 10, nlyrs = 4, vals = 1) %>%
+r <- terra::rast(nrows = 10, ncols = 10, nlyrs = 4, vals = 1) |>
    stats::setNames(c("layer10", "layer2", "layer10", "layer1"))
 r
 #> class       : SpatRaster
@@ -86,7 +86,7 @@ r
 #> resolution  : 36, 18  (x, y)
 #> extent      : -180, 180, -90, 90  (xmin, xmax, ymin, ymax)
 #> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
-#> source      : spat_224451aaead9_8772_IpQM0ozIAA6UNCC.tif
+#> source(s)   : memory
 #> names       : layer10, layer2, layer10, layer1
 #> min values  :       1,      1,       1,      1
 #> max values  :       1,      1,       1,      1
@@ -98,7 +98,7 @@ sort_raster_layers(r)
 #> resolution  : 36, 18  (x, y)
 #> extent      : -180, 180, -90, 90  (xmin, xmax, ymin, ymax)
 #> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
-#> source      : spat_224451aaead9_8772_IpQM0ozIAA6UNCC.tif
+#> source(s)   : memory
 #> names       : layer1, layer2, layer10, layer10
 #> min values  :      1,      1,       1,       1
 #> max values  :      1,      1,       1,       1

@@ -75,10 +75,10 @@ extract_options(pattern = "warn")
 # options starting with "r" (case-sensitive)
 extract_options(pattern = "^r", case_sensitive = TRUE)
 #> $repos
-#>                                                          RSPM 
-#> "https://packagemanager.posit.co/cran/__linux__/noble/latest" 
-#>                                                          CRAN 
-#>                                    "https://cran.rstudio.com" 
+#>                                                             RSPM 
+#> "https://packagemanager.posit.co/cran/__linux__/resolute/latest" 
+#>                                                             CRAN 
+#>                                       "https://cran.rstudio.com" 
 #> 
 #> $rl_word_breaks
 #> [1] " \t\n\"\\'`><=;,|&{()}"
@@ -87,7 +87,7 @@ extract_options(pattern = "^r", case_sensitive = TRUE)
 #> [1] FALSE
 #> 
 #> $rlang_trace_top_env
-#> <environment: 0x55805dbd2350>
+#> <environment: 0x6488f3fbe760>
 #> 
 
 # non-existing pattern

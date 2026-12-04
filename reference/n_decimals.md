@@ -6,6 +6,9 @@ string representation, including trailing zeros for characters. It is
 vectorized and designed to work with numeric inputs or character strings
 representing numbers, making it suitable for use with
 [`dplyr::mutate`](https://dplyr.tidyverse.org/reference/mutate.html).
+Values in scientific notation (e.g. `1.5e-07`, or small numbers that R
+prints this way) are counted as if written in full (`8` in this
+example).
 
 ## Usage
 
@@ -23,7 +26,7 @@ n_decimals(x = NULL)
 
 An integer vector of the same length as `x`, where each element
 represents the number of decimal places in the corresponding input
-value.
+value. `NA` values give `0`.
 
 ## Author
 
@@ -42,8 +45,8 @@ n_decimals(c(1.35965, 65.5484900000, 0.11840000))
 
 # Use with dplyr
 library(dplyr)
-mtcars %>%
-  dplyr::select(wt) %>%
+mtcars |>
+  dplyr::select(wt) |>
   dplyr::mutate(n_decimals = n_decimals(wt))
 #>                        wt n_decimals
 #> Mazda RX4           2.620          2

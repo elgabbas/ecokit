@@ -40,8 +40,8 @@ Ahmed El-Gabbas
 
 ``` r
 c("POINT (11.761 46.286)", "POINT (14.8336 42.0422)",
-  "POINT (16.179999 38.427214)") %>%
- purrr::map(text_to_coordinates) %>%
+  "POINT (16.179999 38.427214)") |>
+ purrr::map(text_to_coordinates) |>
  dplyr::bind_rows()
 #> # A tibble: 3 × 2
 #>   Longitude Latitude
@@ -51,8 +51,8 @@ c("POINT (11.761 46.286)", "POINT (14.8336 42.0422)",
 #> 3      16.2     38.4
 
 c("POINT (11.761 46.286)", "POINT (14.8336 42.0422)",
-  "POINT (16.179999 38.427214)") %>%
- purrr::map(text_to_coordinates, name_x = "Long", name_y = "Lat") %>%
+  "POINT (16.179999 38.427214)") |>
+ purrr::map(text_to_coordinates, name_x = "Long", name_y = "Lat") |>
  dplyr::bind_rows()
 #> # A tibble: 3 × 2
 #>    Long   Lat

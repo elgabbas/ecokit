@@ -58,7 +58,8 @@ values as needed.
   `max_iter`, `_flag`).
 
 - Values can be any string, including empty strings (e.g.,
-  `config_file=`).
+  `config_file=`) and strings containing `=` (only the first `=`
+  separates the name from the value, e.g. `filter=year=2020`).
 
 - Values are assigned as character strings; convert types in the script
   if needed (e.g., `as.numeric(n_iterations)` for numbers).

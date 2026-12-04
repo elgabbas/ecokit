@@ -77,12 +77,12 @@ load_packages(terra)
 
 f <- system.file("ex/elev.tif", package = "terra")
 
-file_extension(f)                         # "tif"
+file_extension(f)
 #> [1] "tif"
 
-file_size(f)                              # "7.8 KiB"
+file_size(f)
 #> 7.81K
 
-file_type(f)                              # e.g., "TIFF image data ..."
-#> [1] "TIFF image data, little-endian, direntries=19, height=90, bps=16, compression=LZW, PhotometricInterpretation=BlackIsZero, width=95"
+file_type(f)
+#> [1] "TIFF image data, little-endian, direntries=19, width=95, height=90, bps=16, compression=LZW, PhotometricInterpretation=BlackIsZero"
 ```

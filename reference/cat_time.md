@@ -15,7 +15,7 @@ cat_time(
   cat_bold = FALSE,
   cat_red = FALSE,
   cat_date = FALSE,
-  time_zone = "CET",
+  time_zone = getOption("ecokit.time_zone", "CET"),
   level = 0L,
   verbose = TRUE,
   ...
@@ -37,7 +37,8 @@ cat_time(
 - cat_timestamp:
 
   logical; whether to include the time in the timestamp. Default is
-  `TRUE`. If `FALSE`, only the text is printed.
+  `TRUE`. If both `cat_timestamp` and `cat_date` are `FALSE`, only the
+  text is printed.
 
 - cat_bold:
 
@@ -49,13 +50,16 @@ cat_time(
 
 - cat_date:
 
-  logical; whether to include the date in the timestamp. Only effective
-  if `time` is `TRUE`. Default is `FALSE`, meaning only the time is
-  printed. If `TRUE`, the date is printed in the format `%d/%m/%Y %X`.
+  logical; whether to include the date in the timestamp. Default is
+  `FALSE`. If `TRUE`, the date is printed as `%d/%m/%Y`, followed by the
+  time (`%X`) when `cat_timestamp` is also `TRUE`. Note that `%X` is
+  locale-dependent (e.g. `14:05:33` or `02:05:33 PM`).
 
 - time_zone:
 
-  character; the time zone to use for the timestamp. Default is `CET`.
+  character; the time zone to use for the timestamp. Default is the
+  `ecokit.time_zone` option if set, otherwise `"CET"`. Use
+  `options(ecokit.time_zone = "")` for the local time zone.
 
 - level:
 
@@ -71,7 +75,8 @@ cat_time(
 
 - ...:
 
-  additional arguments passed to `cat`.
+  additional arguments passed to `cat`, e.g. `file` and `append`. The
+  trailing newline(s) are written to the same destination as the text.
 
 ## Value
 
@@ -85,26 +90,26 @@ Ahmed El-Gabbas
 
 ``` r
 cat_time()
-#> 20:31:07
+#> 03:37:21
 
 cat_time(cat_date = TRUE)
-#> 28/07/2026 20:31:07
+#> 04/12/2026 03:37:21
 
 cat_time("time now")
-#> time now - 20:31:07
+#> time now - 03:37:21
 
 cat_time("\n\nTime now", msg_n_lines = 2L, level = 1L)
 #> 
 #> 
-#>   >>  Time now - 20:31:07
-#>  
+#>   >>  Time now - 03:37:21
+#> 
 
 cat_time(
   "\ntime now", cat_date = TRUE, cat_bold = TRUE, cat_red = TRUE,
   msg_n_lines = 2L, level = 1L)
 #> 
-#>   >>  time now - 28/07/2026 20:31:07
-#>  
+#>   >>  time now - 04/12/2026 03:37:21
+#> 
 
 # The use of levels
 {
@@ -113,10 +118,10 @@ cat_time(
   cat_time("subtask L2", level = 2L)
   cat_time("subtask L3", level = 3L)
 }
-#> Task 1 - 20:31:07
-#>   >>  subtask L1 - 20:31:07
-#>   >>  >>  subtask L2 - 20:31:07
-#>   >>  >>  >>  subtask L3 - 20:31:07
+#> Task 1 - 03:37:21
+#>   >>  subtask L1 - 03:37:21
+#>   >>  >>  subtask L2 - 03:37:21
+#>   >>  >>  >>  subtask L3 - 03:37:21
 
 # disabling the function output
 cat_time(verbose = FALSE)

@@ -39,11 +39,11 @@ Ahmed El-Gabbas
 ``` r
 check_quarto()
 #> Quarto is not available in the system.
-#> Latest quarto version is v1.10.18 [installed: NA]
+#> Latest quarto version is v1.11.9 [installed: NA]
 #> 
 
 check_quarto(pre_release = TRUE)
 #> Quarto is not available in the system.
-#> Available pre-release version is: v1.11.1 [installed: NA]
+#> Available pre-release version is: v1.12.3 [installed: NA]
 #> 
 ```

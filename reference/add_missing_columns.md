@@ -24,7 +24,11 @@ add_missing_columns(data, fill_value = NA_character_, ...)
 
 - ...:
 
-  Column names as character strings.
+  Column names, as character strings or bare names. A bare name is
+  replaced by the values of a character vector of the same name if one
+  exists in the calling environment (searched up to the global
+  environment, never in packages); otherwise the name itself is used.
+  Other expressions must evaluate to character vectors.
 
 ## Value
 
@@ -40,8 +44,8 @@ Ahmed El-Gabbas
 load_packages(dplyr, tibble)
 
 # example data
-(mtcars2 <- dplyr::select(mtcars, seq_len(3)) %>%
-  head() %>%
+(mtcars2 <- dplyr::select(mtcars, seq_len(3)) |>
+  head() |>
   tibble::as_tibble())
 #> # A tibble: 6 × 3
 #>     mpg   cyl  disp
@@ -53,8 +57,8 @@ load_packages(dplyr, tibble)
 #> 5  18.7     8   360
 #> 6  18.1     6   225
 
-mtcars2 %>%
- add_missing_columns(fill_value = NA_character_, A, B, C) %>%
+mtcars2 |>
+ add_missing_columns(fill_value = NA_character_, A, B, C) |>
  add_missing_columns(fill_value = as.integer(10), D)
 #> # A tibble: 6 × 7
 #>     mpg   cyl  disp A     B     C         D
@@ -67,7 +71,7 @@ mtcars2 %>%
 #> 6  18.1     6   225 NA    NA    NA       10
 
 AddCols <- c("Add1", "Add2")
-mtcars2 %>%
+mtcars2 |>
  add_missing_columns(fill_value = NA_real_, AddCols)
 #> # A tibble: 6 × 5
 #>     mpg   cyl  disp  Add1  Add2

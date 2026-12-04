@@ -59,10 +59,10 @@ ecokit::load_packages(dplyr, sf, ggplot2)
 # Create a 5x5 grid
 # ---------------------------------------------
 
-grid_original <- sf::st_make_grid(
+grid_original <- sf::st_sf(
+  geometry = sf::st_make_grid(
     sf::st_bbox(c(xmin = 0, ymin = 0, xmax = 10, ymax = 10), crs = 4326),
-    n = c(5, 5)) %>%
-  sf::st_sf(geometry = .)
+    n = c(5, 5)))
 
 # ---------------------------------------------
 # Add crosses to grid

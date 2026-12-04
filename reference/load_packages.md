@@ -35,8 +35,10 @@ load_packages(
 
 - install_missing:
 
-  Logical. If `TRUE`, missing packages are automatically installed and
-  then loaded. Defaults to `FALSE`.
+  Logical. If `TRUE`, missing packages are automatically installed (from
+  the CRAN mirror set in `getOption("repos")`, or
+  `https://cloud.r-project.org` if none is set) and then loaded.
+  Defaults to `FALSE`.
 
 - n_cpus:
 
@@ -55,7 +57,7 @@ On HPC systems using network filesystems (e.g. Lustre) with `renv`,
 [`utils::installed.packages()`](https://rdrr.io/r/utils/installed.packages.html)
 can be slow due to high metadata I/O latency across large library trees.
 This function mitigates that by calling
-[`installed.packages()`](https://rdrr.io/r/utils/installed.packages.html)
+[`utils::installed.packages()`](https://rdrr.io/r/utils/installed.packages.html)
 once with `fields = "Version"` only, caching the result, and reading
 package versions from the cached matrix rather than re-reading
 individual `DESCRIPTION` files via
@@ -80,11 +82,11 @@ Ahmed El-Gabbas
 # Load tidyr
 load_packages(tidyr, raster, ggplot2, nnet, verbose = TRUE)
 #> The following packages were already loaded:
-#>  >> ggplot2 (4.0.3)
+#>  >> ggplot2 (4.0.4)
 #>  >> raster (3.6-32)
 #>  >> tidyr (1.3.2)
 #> Loading packages:
-#>  >> nnet (7.3-20)
+#>  >> nnet (7.3-21)
 
 # Loaded packages after implementing the function
 (P2 <- ecokit::loaded_packages())
@@ -106,7 +108,7 @@ load_packages(tidyterra, verbose = FALSE)
 load_packages(tidyr, tidyterra, verbose = TRUE)
 #> The following packages were already loaded:
 #>  >> tidyr (1.3.2)
-#>  >> tidyterra (1.2.0)
+#>  >> tidyterra (1.3.1)
 
 # non-existent package
 load_packages("non_existent")

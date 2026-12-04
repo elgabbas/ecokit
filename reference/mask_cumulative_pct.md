@@ -44,50 +44,58 @@ A SpatRaster with three layers:
 ``` r
 require(terra)
 
+# A small raster of counts
+set.seed(1)
+r <- terra::rast(nrows = 20, ncols = 20, vals = stats::rpois(400, 3))
+r_masks <- mask_cumulative_pct(rast = r, top_pct = 90)
+r_masks
+#> class       : SpatRaster
+#> size        : 20, 20, 3  (nrow, ncol, nlyr)
+#> resolution  : 18, 9  (x, y)
+#> extent      : -180, 180, -90, 90  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (CRS84) (OGC:CRS84)
+#> source(s)   : memory
+#> names       : top_90_per~cumulative, lowest_10_~cumulative, zero_observations
+#> min values  :                     2,                     1,                 1
+#> max values  :                     8,                     2,                 1
+plot(r_masks)
+
+
+if (FALSE) { # \dontrun{
+# The following example downloads a raster from OSF
 temp_dir <- fs::path(fs::path_temp(), "sampling_efforts")
 fs::dir_create(temp_dir)
 
 # Sampling effort raster for birds (number of observations at 20 km
 # resolution)
 efforts_birds_all <- get_sampling_effort(
-  group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir)
+  group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir
+)
 efforts_birds_all_r <- terra::rast(efforts_birds_all$local_path)
 
 result <- mask_cumulative_pct(rast = efforts_birds_all_r, top_pct = 90)
 result
-#> class       : SpatRaster
-#> size        : 1080, 2160, 3  (nrow, ncol, nlyr)
-#> resolution  : 0.1666667, 0.1666667  (x, y)
-#> extent      : -180, 180, -90, 90  (xmin, xmax, ymin, ymax)
-#> coord. ref. : lon/lat WGS 84 (EPSG:4326)
-#> source(s)   : memory
-#> varname     : n_obs_Aves_res_20
-#> names       : top_90_per~cumulative, lowest_10_~cumulative, zero_observations
-#> min values  :                 11303,                     1,                 1
-#> max values  :               6193941,                 11303,                 1
 
 # Areas contributing to the top 90% of cumulative sum (log10 scale; computed
 # on the global scale and cropped to USA)
-result$top_90_percent_cumulative %>%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-  log10() %>%
+result$top_90_percent_cumulative |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
-
 
 # Areas contributing to the lowest 10% of cumulative sum (log10 scale;
 # computed on the global scale and cropped to USA)
-result$lowest_10_percent_cumulative %>%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-  log10() %>%
+result$lowest_10_percent_cumulative |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
-
 
 # Areas with zero observations (computed on the global scale and cropped to
 # USA)
-result$zero_observations %>%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
+result$zero_observations |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
   plot()
 
-
 fs::dir_delete(temp_dir)
+} # }
 ```

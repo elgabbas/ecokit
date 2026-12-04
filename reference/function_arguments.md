@@ -90,8 +90,8 @@ function_arguments(get0, assign = TRUE)
 #> inherits = TRUE
 #> ifnotfound = NULL
 
-c("x", "envir", "mode", "inherits", "ifnotfound") %>%
-  purrr::map_lgl(exists) %>%
+c("x", "envir", "mode", "inherits", "ifnotfound") |>
+  purrr::map_lgl(exists) |>
   all()                                            # TRUE
 #> [1] TRUE
 ```

@@ -6,7 +6,7 @@ validity.
 ## Usage
 
 ``` r
-check_url(url = NULL, timeout = 2L, all_okay = TRUE)
+check_url(url = NULL, timeout = getOption("timeout", 60L), all_okay = TRUE)
 ```
 
 ## Source
@@ -22,8 +22,9 @@ The source code of this function was taken from this
 
 - timeout:
 
-  Numeric. Timeout in seconds for the connection attempt. Default is 2
-  seconds.
+  Numeric. Timeout in seconds for each connection attempt. Default is
+  the `timeout` option (60 seconds unless changed), which was the limit
+  actually applied before this argument was honoured.
 
 - all_okay:
 
@@ -33,7 +34,8 @@ The source code of this function was taken from this
 
 ## Value
 
-Logical: `TRUE` if all checks pass; `FALSE` otherwise.
+Logical: `TRUE` if all checks pass; `FALSE` otherwise. Malformed URLs
+(e.g. with an unsupported scheme) return `FALSE`.
 
 ## Examples
 
@@ -46,5 +48,5 @@ check_url(urls)
 #> [1] FALSE
 
 check_url(urls, all_okay = FALSE)
-#> [1]  TRUE FALSE  TRUE FALSE
+#> [1]  TRUE FALSE FALSE FALSE
 ```

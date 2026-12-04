@@ -35,9 +35,16 @@ normalize_path(path = ".", must_work = FALSE, check_size = FALSE)
 
 ## Value
 
-A character vector of the same length as `path`, containing absolute,
-tidied paths. Redundant separators, `.` and `..` components, and
-mixed-style slashes are all resolved.
+A character vector of class `fs_path` (see
+[`fs::path()`](https://fs.r-lib.org/reference/path.html)) of the same
+length as `path`, containing absolute, tidied paths. A leading `~` is
+expanded as in base R (see
+[`fs::path_expand_r()`](https://fs.r-lib.org/reference/path_expand.html)).
+Redundant separators, `.` and `..` components, and mixed-style slashes
+are all resolved. Use
+[`base::as.character()`](https://rdrr.io/r/base/character.html) to drop
+the `fs_path` class, e.g. before
+[`base::identical()`](https://rdrr.io/r/base/identical.html).
 
 ## Details
 

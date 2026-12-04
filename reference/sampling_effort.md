@@ -197,66 +197,57 @@ get_group_descendants("insecta")
 
 # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
 
+if (FALSE) { # \dontrun{
+# The following examples download rasters from OSF
 temp_dir <- fs::path(fs::path_temp(), "sampling_efforts")
 fs::dir_create(temp_dir)
 
 # Occurrence count for birds at 20 km resolution
 efforts_birds_all <- get_sampling_effort(
-  group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir)
+  group = "aves", metric = "n_obs", resolution = 20, out_dir = temp_dir
+)
 
 dplyr::glimpse(efforts_birds_all)
-#> Rows: 1
-#> Columns: 9
-#> $ group      <chr> "aves"
-#> $ descendant <chr> "all"
-#> $ year       <chr> "total"
-#> $ metric     <chr> "n_obs"
-#> $ resolution <dbl> 20
-#> $ name       <chr> "n_obs_Aves_res_20.tif"
-#> $ id         <chr> "69144be425b8c888ea3ee2b8"
-#> $ local_path <chr> "/tmp/RtmpyqWmvT/sampling_efforts/n_obs_Aves_res_20.tif"
-#> $ meta       <list> [[<NULL>, <NULL>, "n_obs_Aves_res_20.tif", "file", "/69144be425b8c888ea3ee2b8", 822667, "osfstorage", "/res_20_n_obs/n_obs_Aves_res_20.tif", <NULL>, 2025-11-12 08:57:09, 2025-11-12 08:57:09, [["ba82a8bd3ef8fe226f5a91e366ff2755", "def3eac67285494859167be1838dd3fee1edc0a069f4465ed97a8a2f8262a226"], 262], [], FALSE, 1, FALSE], ["https://api.osf.io/v2/files/69144be425b8c888ea3ee2b…
 
 efforts_birds_all_r <- terra::rast(efforts_birds_all$local_path)
 
 # Plot at log10 scale
-terra::classify(efforts_birds_all_r, cbind(0, NA)) %>%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-  log10() %>%
+terra::classify(efforts_birds_all_r, cbind(0, NA)) |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
-
 
 # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
 
 # Occurrence count for insecta at 10 km resolution in 2020
 efforts_insecta_2020 <- get_sampling_effort(
   group = "insecta", descendants = "all",
-  metric = "n_obs", years = 2020, resolution = 10, out_dir = temp_dir)
+  metric = "n_obs", years = 2020, resolution = 10, out_dir = temp_dir
+)
 
 efforts_insecta_2020_r <- terra::rast(efforts_insecta_2020$local_path)
 
 # Plot at log10 scale
-terra::classify(efforts_insecta_2020_r, cbind(0, NA)) %>%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-  log10() %>%
+terra::classify(efforts_insecta_2020_r, cbind(0, NA)) |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
-
 
 # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
 
 # Species count for vascular plants at 10 km
 efforts_plants_2020 <- get_sampling_effort(
   group = "tracheophyta", descendants = "all",
-  metric = "n_sp", resolution = 10, out_dir = temp_dir)
+  metric = "n_sp", resolution = 10, out_dir = temp_dir
+)
 
 efforts_plants_2020_r <- terra::rast(efforts_plants_2020$local_path)
 
 # Plot at log10 scale
-terra::classify(efforts_plants_2020_r, cbind(0, NA)) %>%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-  log10() %>%
+terra::classify(efforts_plants_2020_r, cbind(0, NA)) |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  log10() |>
   plot()
-
 
 # |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
 
@@ -264,65 +255,23 @@ terra::classify(efforts_plants_2020_r, cbind(0, NA)) %>%
 efforts_insects <- get_sampling_effort(
   group = "insecta",
   descendants = c("hemiptera", "hymenoptera", "lepidoptera"),
-  metric = "n_obs", resolution = 10, out_dir = temp_dir)
+  metric = "n_obs", resolution = 10, out_dir = temp_dir
+)
 
 efforts_insects
-#> # A tibble: 3 × 9
-#>   group   descendant  year  metric resolution name                              
-#>   <chr>   <chr>       <chr> <chr>       <dbl> <chr>                             
-#> 1 insecta hemiptera   total n_obs          10 n_obs_Hemiptera_total_res_10.tif  
-#> 2 insecta hymenoptera total n_obs          10 n_obs_Hymenoptera_total_res_10.tif
-#> 3 insecta lepidoptera total n_obs          10 n_obs_Lepidoptera_total_res_10.tif
-#>   id                      
-#>   <chr>                   
-#> 1 691627285d3006de940c2892
-#> 2 6916281e843c090b4dfdc3f1
-#> 3 69162b43bdc702dce1e2fd62
-#>   local_path                                                         
-#>   <chr>                                                              
-#> 1 /tmp/RtmpyqWmvT/sampling_efforts/n_obs_Hemiptera_total_res_10.tif  
-#> 2 /tmp/RtmpyqWmvT/sampling_efforts/n_obs_Hymenoptera_total_res_10.tif
-#> 3 /tmp/RtmpyqWmvT/sampling_efforts/n_obs_Lepidoptera_total_res_10.tif
-#>   meta            
-#>   <list>          
-#> 1 <named list [3]>
-#> 2 <named list [3]>
-#> 3 <named list [3]>
 
 dplyr::glimpse(efforts_insects)
-#> Rows: 3
-#> Columns: 9
-#> $ group      <chr> "insecta", "insecta", "insecta"
-#> $ descendant <chr> "hemiptera", "hymenoptera", "lepidoptera"
-#> $ year       <chr> "total", "total", "total"
-#> $ metric     <chr> "n_obs", "n_obs", "n_obs"
-#> $ resolution <dbl> 10, 10, 10
-#> $ name       <chr> "n_obs_Hemiptera_total_res_10.tif", "n_obs_Hymenoptera_total_res_10.tif", "n_obs_Lepidoptera_total_res_10.tif"
-#> $ id         <chr> "691627285d3006de940c2892", "6916281e843c090b4dfdc3f1", "69162b43bdc702dce1e2fd62"
-#> $ local_path <chr> "/tmp/RtmpyqWmvT/sampling_efforts/n_obs_Hemiptera_total_res_10.tif", "/tmp/RtmpyqWmvT/sampling_efforts/n_obs_Hymenoptera_total_res_10.tif", "/tmp/RtmpyqWmvT/sampling_efforts/n_obs_Lepidoptera_total_res_10.tif"
-#> $ meta       <list> [[<NULL>, <NULL>, "n_obs_Hemiptera_total_res_10.tif", "file", "/691627285d3006de940c2892", 291337, "osfstorage", "/res_10_n_obs/n_obs_Hemiptera_total_res_10.tif", <NULL>, 2025-11-13 18:44:56, 2025-11-13 18:44:56, [["8bfce8c7dc631d23e2b9f64645612606", "ea6bde11aca3b7135487e3f1b3fc0708e4923f65c8bb116ce7d3848f886f53d5"], 135], [], FALSE, 1, FALSE], ["https://api.osf.io/v2/files/6…
 
 efforts_insects_r <- terra::rast(efforts_insects$local_path)
 efforts_insects_r
-#> class       : SpatRaster
-#> size        : 2160, 4320, 3  (nrow, ncol, nlyr)
-#> resolution  : 0.08333333, 0.08333333  (x, y)
-#> extent      : -180, 180, -90, 90  (xmin, xmax, ymin, ymax)
-#> coord. ref. : lon/lat WGS 84 (EPSG:4326)
-#> sources     : n_obs_Hemiptera_total_res_10.tif
-#>               n_obs_Hymenoptera_total_res_10.tif
-#>               n_obs_Lepidoptera_total_res_10.tif
-#> names       : n_obs_Hemi~tal_res_10, n_obs_Hyme~tal_res_10, n_obs_Lepi~tal_res_10
-#> min values  :                     0,                     0,                     0
-#> max values  :                 92257,                270776,                324427
 
 # Plot at log10 scale
-terra::classify(efforts_insects_r, cbind(0, NA)) %>%
-  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) %>%
-  stats::setNames(c("hemiptera", "hymenoptera", "lepidoptera")) %>%
-  log10() %>%
+terra::classify(efforts_insects_r, cbind(0, NA)) |>
+  terra::crop(terra::ext(-125, -66.5, 24.5, 49.5)) |>
+  stats::setNames(c("hemiptera", "hymenoptera", "lepidoptera")) |>
+  log10() |>
   plot()
 
-
 fs::dir_delete(temp_dir)
+} # }
 ```

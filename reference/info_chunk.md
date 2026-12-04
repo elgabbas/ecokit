@@ -32,7 +32,7 @@ info_chunk(
 - cat_date:
 
   Logical. Whether to include the date in the timestamp. Default is
-  `FALSE`, meaning only the time is printed. See
+  `TRUE`. See
   [cat_time](https://elgabbas.github.io/ecokit/reference/cat_time.md).
 
 - sep_lines_before, sep_lines_after:
@@ -98,21 +98,21 @@ Ahmed El-Gabbas
 info_chunk(message = "Started")
 #> 
 #> --------------------------------------------------
-#> Started - 28/07/2026
+#> Started - 04/12/2026
 #> --------------------------------------------------
 #> 
 
 info_chunk(message = "finished", line_char = "*", line_char_rep = 60)
 #> 
 #> ************************************************************
-#> finished - 28/07/2026
+#> finished - 04/12/2026
 #> ************************************************************
 #> 
 
 info_chunk(message = "Started", cat_bold =  TRUE, cat_red = TRUE)
 #> 
 #> --------------------------------------------------
-#> Started - 28/07/2026
+#> Started - 04/12/2026
 #> --------------------------------------------------
 #> 
 ```
