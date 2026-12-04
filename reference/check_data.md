@@ -126,7 +126,7 @@ check_rdata(bad_rdata)
 #> Warning: file ‘invalid.Rdata’ has magic number 'not a'
 #>   Use of save versions prior to 2 is deprecated
 #> Warning: Failed to load RData file: 
-#> /tmp/RtmpXaa7wB/load_multiple/invalid.Rdata
+#> /tmp/Rtmplb38e6/load_multiple/invalid.Rdata
 #>   Reason: bad restore file magic number (file may be corrupted) -- no data loaded
 #> [1] FALSE
 
@@ -150,7 +150,7 @@ bad_qs <- fs::path(temp_dir, "invalid.qs2")
 writeLines("not a qs2 file", bad_qs)
 check_qs(bad_qs, n_threads = 1L)
 #> Warning: Failed to load qs2 file: 
-#> /tmp/RtmpXaa7wB/load_multiple/invalid.qs2
+#> /tmp/Rtmplb38e6/load_multiple/invalid.qs2
 #>   Reason: Unknown file format detected
 #> [1] FALSE
 
@@ -172,7 +172,7 @@ bad_rds <- fs::path(temp_dir, "invalid.rds")
 writeLines("not an rds file", bad_rds)
 check_rds(bad_rds)
 #> Warning: Failed to load rds file: 
-#> /tmp/RtmpXaa7wB/load_multiple/invalid.rds
+#> /tmp/Rtmplb38e6/load_multiple/invalid.rds
 #>   Reason: unknown input format
 #> [1] FALSE
 
@@ -193,7 +193,7 @@ check_feather(feather_file)
 bad_feather <- fs::path(temp_dir, "invalid.feather")
 writeLines("not a feather file", bad_feather)
 check_feather(bad_feather)
-#> Warning: Failed to load feather file: /tmp/RtmpXaa7wB/load_multiple/invalid.feather
+#> Warning: Failed to load feather file: /tmp/Rtmplb38e6/load_multiple/invalid.feather
 #> [1] FALSE
 
 check_feather(bad_feather, warning = FALSE)
@@ -217,20 +217,20 @@ all_files <- c(
 )
 
 check_data(all_files)
-#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.Rdata
-#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.qs2
-#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.rds
-#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.feather
+#> Warning: File failed the integrity check (5 attempts): /tmp/Rtmplb38e6/load_multiple/invalid.Rdata
+#> Warning: File failed the integrity check (5 attempts): /tmp/Rtmplb38e6/load_multiple/invalid.qs2
+#> Warning: File failed the integrity check (5 attempts): /tmp/Rtmplb38e6/load_multiple/invalid.rds
+#> Warning: File failed the integrity check (5 attempts): /tmp/Rtmplb38e6/load_multiple/invalid.feather
 #> [1] FALSE
 
 check_data(all_files, warning = FALSE)
 #> [1] FALSE
 
 check_data(all_files, all_okay = FALSE)
-#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.Rdata
-#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.qs2
-#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.rds
-#> Warning: File failed the integrity check (5 attempts): /tmp/RtmpXaa7wB/load_multiple/invalid.feather
+#> Warning: File failed the integrity check (5 attempts): /tmp/Rtmplb38e6/load_multiple/invalid.Rdata
+#> Warning: File failed the integrity check (5 attempts): /tmp/Rtmplb38e6/load_multiple/invalid.qs2
+#> Warning: File failed the integrity check (5 attempts): /tmp/Rtmplb38e6/load_multiple/invalid.rds
+#> Warning: File failed the integrity check (5 attempts): /tmp/Rtmplb38e6/load_multiple/invalid.feather
 #> [1]  TRUE FALSE  TRUE FALSE  TRUE FALSE  TRUE FALSE
 
 check_data(all_files, all_okay = FALSE, warning = FALSE)

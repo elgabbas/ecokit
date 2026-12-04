@@ -87,7 +87,7 @@ extract_options(pattern = "^r", case_sensitive = TRUE)
 #> [1] FALSE
 #> 
 #> $rlang_trace_top_env
-#> <environment: 0x6488f3fbe760>
+#> <environment: 0x62547a85c088>
 #> 
 
 # non-existing pattern

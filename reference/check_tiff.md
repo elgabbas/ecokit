@@ -50,7 +50,7 @@ check_tiff(x = f)
 
 # a temp file ends with .tif (not a valid tiff file)
 (temp_file <- tempfile(fileext = ".tif"))
-#> [1] "/tmp/RtmpXaa7wB/file28ac4ee39e2d.tif"
+#> [1] "/tmp/Rtmplb38e6/file23ef6b6367f1.tif"
 fs::file_create(temp_file)
 check_tiff(x = temp_file)
 #> [1] FALSE

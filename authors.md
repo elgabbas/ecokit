@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/elgabbas/ecokit/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/elgabbas/ecokit/blob/v0.2.0/DESCRIPTION)
 
 El-Gabbas A (2026). *ecokit: Tools for Ecological and General
 Utilities*. R package version 0.2.0,

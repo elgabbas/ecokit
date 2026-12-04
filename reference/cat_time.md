@@ -90,25 +90,25 @@ Ahmed El-Gabbas
 
 ``` r
 cat_time()
-#> 03:37:21
+#> 03:41:05
 
 cat_time(cat_date = TRUE)
-#> 04/12/2026 03:37:21
+#> 04/12/2026 03:41:05
 
 cat_time("time now")
-#> time now - 03:37:21
+#> time now - 03:41:05
 
 cat_time("\n\nTime now", msg_n_lines = 2L, level = 1L)
 #> 
 #> 
-#>   >>  Time now - 03:37:21
+#>   >>  Time now - 03:41:05
 #> 
 
 cat_time(
   "\ntime now", cat_date = TRUE, cat_bold = TRUE, cat_red = TRUE,
   msg_n_lines = 2L, level = 1L)
 #> 
-#>   >>  time now - 04/12/2026 03:37:21
+#>   >>  time now - 04/12/2026 03:41:05
 #> 
 
 # The use of levels
@@ -118,10 +118,10 @@ cat_time(
   cat_time("subtask L2", level = 2L)
   cat_time("subtask L3", level = 3L)
 }
-#> Task 1 - 03:37:21
-#>   >>  subtask L1 - 03:37:21
-#>   >>  >>  subtask L2 - 03:37:21
-#>   >>  >>  >>  subtask L3 - 03:37:21
+#> Task 1 - 03:41:05
+#>   >>  subtask L1 - 03:41:05
+#>   >>  >>  subtask L2 - 03:41:05
+#>   >>  >>  >>  subtask L3 - 03:41:05
 
 # disabling the function output
 cat_time(verbose = FALSE)

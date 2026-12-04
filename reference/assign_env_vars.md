@@ -62,8 +62,8 @@ rm(tmp_dir, tmp_file, envir = environment())
 
 # contents of the .env file
 readLines(tmp_env_file)
-#> [1] "MY_FILE=/tmp/RtmpXaa7wB/file28ac47eca2df.txt"
-#> [2] "MY_DIR=/tmp/RtmpXaa7wB/assign_env_vars"      
+#> [1] "MY_FILE=/tmp/Rtmplb38e6/file23ef23de8549.txt"
+#> [2] "MY_DIR=/tmp/Rtmplb38e6/assign_env_vars"      
 
 # Define simple environment variables data
 (env_vars <- tibble::tibble(
@@ -87,9 +87,9 @@ ls()
 
 # Verify
 my_file
-#> [1] "/tmp/RtmpXaa7wB/file28ac47eca2df.txt"
+#> [1] "/tmp/Rtmplb38e6/file23ef23de8549.txt"
 my_dir
-#> [1] "/tmp/RtmpXaa7wB/assign_env_vars"
+#> [1] "/tmp/Rtmplb38e6/assign_env_vars"
 
 # clean up
 fs::dir_delete(fs::path_temp("assign_env_vars"))

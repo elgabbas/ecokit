@@ -54,7 +54,7 @@ dir_size(".", human_readable = TRUE)      # human-readable format
 #> [1] "1.81 MB"
 
 dir_size(".", human_readable = FALSE)     # size in bytes
-#> [1] 1894041
+#> [1] 1894125
 
 dir_size(".", recursive = FALSE)          # non-recursive size calculation
 #> [1] "1.74 MB"
